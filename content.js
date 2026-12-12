@@ -60,11 +60,11 @@ window.COURSE = [
     ],
     dialogue: [
       ['Hugo', 'Bonjour ! Je m\'appelle Hugo. Et toi ?', 'Hello! My name is Hugo. And you?'],
-      ['Anna', 'Moi, c\'est Anna. Enchantée !', 'I\'m Anna. Nice to meet you!'],
+      ['{name}', 'Moi, c\'est {name}. Enchanté{e} !', 'I\'m {name}. Nice to meet you!'],
       ['Hugo', 'Enchanté ! Tu viens d\'où ?', 'Nice to meet you! Where are you from?'],
-      ['Anna', 'Je viens d\'Ukraine, mais j\'habite à Lyon.', 'I come from Ukraine, but I live in Lyon.'],
+      ['{name}', 'Je viens {from}, mais j\'habite à {city}.', 'I come from {countryEn}, but I live in {city}.'],
       ['Hugo', 'Super ! Qu\'est-ce que tu fais dans la vie ?', 'Great! What do you do?'],
-      ['Anna', 'Je travaille dans une banque.', 'I work in a bank.'],
+      ['{name}', 'Je suis {job}.', 'I\'m {jobEn}.'],
     ],
     reading: {
       title: 'Voici Sofia',
@@ -76,9 +76,9 @@ window.COURSE = [
       ],
     },
     speak: [
-      ['Comment tu t\'appelles ?', 'What\'s your name?', 'Je m\'appelle Yuliia.'],
-      ['Tu viens d\'où ?', 'Where are you from?', 'Je viens d\'Ukraine.'],
-      ['Tu habites où ?', 'Where do you live?', 'J\'habite à …'],
+      ['Comment tu t\'appelles ?', 'What\'s your name?', 'Je m\'appelle {name}.'],
+      ['Tu viens d\'où ?', 'Where are you from?', 'Je viens {from}. Je suis {nat}.'],
+      ['Tu habites où ?', 'Where do you live?', 'J\'habite à {city}.'],
     ],
   },
   {
@@ -113,7 +113,7 @@ window.COURSE = [
     },
     speak: [
       ['Comptez de un à dix.', 'Count from 1 to 10.', 'Un, deux, trois, quatre, cinq, six, sept, huit, neuf, dix.'],
-      ['Tu as des frères et sœurs ?', 'Do you have brothers and sisters?', 'Oui, j\'ai un frère et deux sœurs.'],
+      ['Tu as des frères et sœurs ?', 'Do you have brothers and sisters?', '{siblings}'],
       ['Dites : 14, 16, 19.', 'Say: 14, 16, 19.', 'Quatorze, seize, dix-neuf.'],
     ],
   },
@@ -151,7 +151,7 @@ window.COURSE = [
     speak: [
       ['Dites : 75, 82, 99.', 'Say: 75, 82, 99.', 'Soixante-quinze, quatre-vingt-deux, quatre-vingt-dix-neuf.'],
       ['Demandez le prix d\'un café.', 'Ask the price of a coffee.', 'Le café coûte combien, s\'il vous plaît ?'],
-      ['Tu as quel âge ?', 'How old are you?', 'J\'ai … ans.'],
+      ['Tu as quel âge ?', 'How old are you?', '{age}'],
     ],
   },
   {
@@ -223,7 +223,7 @@ window.COURSE = [
     },
     speak: [
       ['Quelle heure est-il ?', 'What time is it?', 'Il est neuf heures et demie.'],
-      ['C\'est quand, ton anniversaire ?', 'When is your birthday?', 'C\'est le … mai.'],
+      ['C\'est quand, ton anniversaire ?', 'When is your birthday?', '{birthday}'],
       ['Qu\'est-ce que tu fais le samedi ?', 'What do you do on Saturdays?', 'Le samedi, je fais les courses et je vois mes amis.'],
     ],
   },
@@ -259,9 +259,9 @@ window.COURSE = [
       ],
     },
     speak: [
-      ['Tu as des frères et sœurs ?', 'Do you have siblings?', 'Oui, j\'ai un frère. Il s\'appelle …'],
+      ['Tu as des frères et sœurs ?', 'Do you have siblings?', '{siblings}'],
       ['Parle de ta mère.', 'Talk about your mother.', 'Ma mère s\'appelle … Elle a … ans. Elle habite à …'],
-      ['Tu as des enfants ?', 'Do you have children?', 'Non, je n\'ai pas d\'enfants. / Oui, j\'ai une fille.'],
+      ['Tu as des enfants ?', 'Do you have children?', '{kids}'],
     ],
   },
   {
@@ -369,7 +369,7 @@ window.COURSE = [
       ],
     },
     speak: [
-      ['Tu habites dans une maison ou un appartement ?', 'Do you live in a house or a flat?', 'J\'habite dans un appartement.'],
+      ['Tu habites dans une maison ou un appartement ?', 'Do you live in a house or a flat?', 'J\'habite dans {home} à {city}.'],
       ['Décris ton logement.', 'Describe your home.', 'Il y a deux chambres, un salon et une petite cuisine.'],
       ['Quelle est ta pièce préférée ?', 'What is your favourite room?', 'Ma pièce préférée, c\'est le salon.'],
     ],
@@ -442,8 +442,8 @@ window.COURSE = [
       ],
     },
     speak: [
-      ['Qu\'est-ce que tu aimes faire ?', 'What do you like doing?', 'J\'aime lire et me promener.'],
-      ['Qu\'est-ce que tu fais ce week-end ?', 'What are you doing this weekend?', 'Ce week-end, je vois mes amis et je fais du sport.'],
+      ['Qu\'est-ce que tu aimes faire ?', 'What do you like doing?', 'J\'aime {hobby1} et {hobby2}.'],
+      ['Qu\'est-ce que tu fais ce week-end ?', 'What are you doing this weekend?', 'Ce week-end, je vais {hobby1}.'],
       ['Invitez un ami au cinéma.', 'Invite a friend to the cinema.', 'Ça te dit d\'aller au cinéma samedi ?'],
     ],
   },
@@ -591,7 +591,7 @@ window.COURSE = [
       ],
     },
     speak: [
-      ['Comment tu vas au travail ?', 'How do you get to work?', 'Je vais au travail en bus.'],
+      ['Comment tu vas au travail ?', 'How do you get to work?', 'À {city}, je vais au travail en bus.'],
       ['Achetez un billet de train.', 'Buy a train ticket.', 'Un aller simple pour Paris, s\'il vous plaît.'],
       ['Ton bus est en retard. Qu\'est-ce que tu dis ?', 'Your bus is late. What do you say?', 'Encore en retard ! Ça m\'énerve !'],
     ],
@@ -700,7 +700,7 @@ window.COURSE = [
     },
     speak: [
       ['Décris ton meilleur ami.', 'Describe your best friend.', 'Il est grand, brun et très drôle.'],
-      ['Décris-toi.', 'Describe yourself.', 'Je suis … J\'ai les cheveux … et les yeux …'],
+      ['Décris-toi.', 'Describe yourself.', 'Je m\'appelle {name}. Je suis {nat}. J\'aime {hobby1}.'],
       ['Tu ressembles à qui ?', 'Who do you look like?', 'Je ressemble à ma mère.'],
     ],
   },
@@ -774,7 +774,7 @@ window.COURSE = [
       ],
     },
     speak: [
-      ['Tu préfères la ville ou la campagne ?', 'City or countryside?', 'À mon avis, la ville est plus pratique, par contre c\'est bruyant.'],
+      ['Tu préfères la ville ou la campagne ?', 'City or countryside?', 'À mon avis, la ville est plus pratique. J\'aime bien {city}, par contre c\'est un peu cher.'],
       ['Que penses-tu des réseaux sociaux ?', 'What do you think of social media?', 'Je trouve que c\'est utile, mais on passe trop de temps dessus.'],
       ['Ton ami dit : « Le français est facile ! »', 'Your friend says "French is easy!"', 'Je ne suis pas d\'accord ! La prononciation est difficile.'],
     ],
@@ -810,7 +810,7 @@ window.COURSE = [
       ],
     },
     speak: [
-      ['Tu habitais où quand tu étais petit(e) ?', 'Where did you live as a child?', 'Quand j\'étais petite, j\'habitais dans une grande ville.'],
+      ['Tu habitais où quand tu étais petit(e) ?', 'Where did you live as a child?', 'Quand j\'étais petit{e}, j\'habitais à {hometown}, {inCountry}.'],
       ['Qu\'est-ce que tu faisais le week-end ?', 'What did you use to do at weekends?', 'Le week-end, je jouais avec mes amis et j\'allais chez mes grands-parents.'],
       ['Raconte un souvenir.', 'Tell a memory.', 'Un jour, quand j\'avais dix ans, je suis allée à la mer pour la première fois.'],
     ],
@@ -847,7 +847,7 @@ window.COURSE = [
       ],
     },
     speak: [
-      ['Qu\'est-ce que tu fais dans la vie ?', 'What do you do?', 'Je travaille dans … depuis … ans.'],
+      ['Qu\'est-ce que tu fais dans la vie ?', 'What do you do?', 'Je suis {job}. J\'habite et je travaille à {city}.'],
       ['Ça te plaît, ton travail ?', 'Do you like your job?', 'Oui, j\'aime bien. Par contre, j\'ai trop de réunions.'],
       ['Présente tes qualités.', 'Present your strengths.', 'Je suis organisée, motivée et j\'apprends vite.'],
     ],
@@ -884,7 +884,7 @@ window.COURSE = [
     },
     speak: [
       ['Qu\'est-ce que tu ferais si tu avais plus de temps ?', 'What would you do with more time?', 'Si j\'avais plus de temps, j\'apprendrais à jouer du piano.'],
-      ['Où aimerais-tu habiter ?', 'Where would you love to live?', 'J\'aimerais habiter à Nice, parce qu\'il fait beau.'],
+      ['Où aimerais-tu habiter ?', 'Where would you love to live?', 'J\'aimerais habiter à Nice, parce qu\'il fait beau. Mais j\'aime bien {city} !'],
       ['Demandez de l\'aide poliment.', 'Ask for help politely.', 'Excusez-moi, vous pourriez m\'aider, s\'il vous plaît ?'],
     ],
   },

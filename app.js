@@ -242,9 +242,12 @@
     const hour = new Date().getHours();
     const hello = hour < 12 ? 'Bonjour' : hour < 18 ? 'Bon après-midi' : 'Bonsoir';
 
-    app.append(h('h1', { class: 'greet' }, hello + (S.settings.name ? ', ' + S.settings.name : '') + ' !'));
+    const nm = (S.profile && S.profile.name) || S.settings.name;
+    app.append(h('h1', { class: 'greet' }, hello + (nm ? ', ' + nm : '') + ' !'));
     app.append(h('p', { class: 'muted greet-sub' }, mins >= goal ? 'Today\'s goal is done. Bravo !' : nl ? 'Your next stop is ready.' : 'You reached the last stop.'));
 
+    if (!hasProfile()) app.append(h('button', { class: 'review-strip profile-strip', onclick: renderProfile },
+      h('span', { class: 'review-count' }, '👤'), h('span', null, h('b', null, 'Make the lessons about you'), h('br'), h('span', { class: 'muted small' }, 'Your name, city, job and hobbies. 1 minute.')), h('span', { class: 'chev' }, '›')));
     if (nl) {
       app.append(h('button', { class: 'plaque-btn', onclick: () => startLesson(nl), 'aria-label': 'Start ' + nl.u.title }, plaque(nl.u, nl.ui)));
       app.append(h('div', { class: 'today-panel' },
@@ -331,8 +334,8 @@
       h('option', { value: '' }, 'Automatic'),
       voices.map(v => h('option', { value: v.name, selected: v.name === S.settings.voice ? 'selected' : false }, v.name + ' (' + v.lang + ')')));
     app.append(h('h1', null, 'Settings'),
+      h('button', { class: 'review-strip profile-strip', onclick: renderProfile }, h('span', { class: 'review-count' }, '👤'), h('span', null, h('b', null, 'Mon profil'), h('br'), h('span', { class: 'muted small' }, hasProfile() ? introText().slice(0, 60) + '…' : 'Add your details to personalise lessons')), h('span', { class: 'chev' }, '›')),
       h('div', { class: 'card' },
-        h('div', { class: 'setting' }, h('b', null, 'Your name'), h('input', { class: 'name-input', type: 'text', value: S.settings.name, placeholder: 'For the greeting', oninput: e => { S.settings.name = e.target.value.trim(); save(); } })),
         h('div', { class: 'setting' }, h('b', null, 'French voice'), voiceSel),
         h('div', { class: 'muted small' }, voices.length ? 'Tip: on iPhone, add a better voice in Settings → Accessibility → Spoken Content → Voices → French (e.g. "Amélie" or "Thomas", Enhanced).' : 'No French voice found yet. On iPhone: Settings → Accessibility → Spoken Content → Voices → French.'),
         h('div', { class: 'setting' }, h('b', null, 'Speaking speed'), rateLabel),
@@ -376,8 +379,8 @@
 
   // ───────────── lesson builder ─────────────
   function buildSteps(l) {
-    const u = l.u, steps = [];
-    const reviews = dueCards(8).filter(c => c.unit !== u);
+    const u = personalize(l.u), steps = [];
+    const reviews = dueCards(8).filter(c => c.unit !== l.u);
     if (reviews.length) {
       steps.push({ type: 'intro', title: 'Quick review', text: reviews.length + ' words from earlier lessons. Say each one out loud before you flip it.' });
       reviews.forEach(c => steps.push({ type: 'flip', card: c }));
@@ -585,7 +588,7 @@
         area.append(h('div', { class: 'line' }, h('div', { class: 'bubble', onclick: () => speak(fr) }, h('div', { class: 'who' }, who), h('div', null, fr), S.settings.showEn ? h('div', { class: 't' }, en) : null)));
         await speak(fr); idx++; step();
       } else {
-        controls.append(h('div', { class: 'card' }, h('div', { class: 'kicker' }, 'Your turn (' + who + ')'),
+        controls.append(h('div', { class: 'card' }, h('div', { class: 'kicker' }, 'Your turn: you are ' + who),
           h('div', { class: 'fr left' }, fr), S.settings.showEn ? h('div', { class: 'muted small' }, en) : null,
           h('div', { class: 'row', style: 'margin-top:10px' }, h('button', { class: 'btn ghost', onclick: () => speak(fr) }, '🔊 Hear it'), h('button', { class: 'btn ghost', onclick: () => speak(fr, { slow: true }) }, '🐢 Slow')),
           speakBox(fr),
@@ -654,6 +657,136 @@
         nl && mins < S.settings.goal ? h('button', { class: 'btn orange block', style: 'margin-bottom:10px', onclick: () => startLesson(nl) }, 'Next: ' + LESSON_NAMES[nl.li] + ' ▶') : null,
         h('button', { class: 'btn ghost block', onclick: () => { L = null; go('today'); } }, 'Done for today')));
     refreshStreak();
+  }
+
+  // ───────────── profile (stored only on this phone) ─────────────
+  const COUNTRIES = {
+    ua: ['Ukraine', 'd\'Ukraine', 'en Ukraine', 'ukrainien', 'ukrainienne', 'Ukraine'],
+    pl: ['Pologne', 'de Pologne', 'en Pologne', 'polonais', 'polonaise', 'Poland'],
+    ro: ['Roumanie', 'de Roumanie', 'en Roumanie', 'roumain', 'roumaine', 'Romania'],
+    md: ['Moldavie', 'de Moldavie', 'en Moldavie', 'moldave', 'moldave', 'Moldova'],
+    ge: ['Géorgie', 'de Géorgie', 'en Géorgie', 'géorgien', 'géorgienne', 'Georgia'],
+    by: ['Biélorussie', 'de Biélorussie', 'en Biélorussie', 'biélorusse', 'biélorusse', 'Belarus'],
+    ru: ['Russie', 'de Russie', 'en Russie', 'russe', 'russe', 'Russia'],
+    tr: ['Turquie', 'de Turquie', 'en Turquie', 'turc', 'turque', 'Turkey'],
+    de: ['Allemagne', 'd\'Allemagne', 'en Allemagne', 'allemand', 'allemande', 'Germany'],
+    it: ['Italie', 'd\'Italie', 'en Italie', 'italien', 'italienne', 'Italy'],
+    es: ['Espagne', 'd\'Espagne', 'en Espagne', 'espagnol', 'espagnole', 'Spain'],
+    pt: ['Portugal', 'du Portugal', 'au Portugal', 'portugais', 'portugaise', 'Portugal'],
+    fr: ['France', 'de France', 'en France', 'français', 'française', 'France'],
+    be: ['Belgique', 'de Belgique', 'en Belgique', 'belge', 'belge', 'Belgium'],
+    lu: ['Luxembourg', 'du Luxembourg', 'au Luxembourg', 'luxembourgeois', 'luxembourgeoise', 'Luxembourg'],
+    gb: ['Royaume-Uni', 'du Royaume-Uni', 'au Royaume-Uni', 'britannique', 'britannique', 'the UK'],
+    us: ['États-Unis', 'des États-Unis', 'aux États-Unis', 'américain', 'américaine', 'the USA'],
+  };
+  const JOBS = {
+    dev: ['développeur', 'développeuse', 'a software developer'], eng: ['ingénieur', 'ingénieure', 'an engineer'],
+    cons: ['consultant', 'consultante', 'a consultant'], pm: ['chef de projet', 'cheffe de projet', 'a project manager'],
+    anal: ['analyste', 'analyste', 'an analyst'], design: ['designer', 'designer', 'a designer'],
+    sales: ['commercial', 'commerciale', 'a salesperson'], mark: ['responsable marketing', 'responsable marketing', 'a marketing manager'],
+    acc: ['comptable', 'comptable', 'an accountant'], fin: ['banquier', 'banquière', 'a banker'],
+    teach: ['professeur', 'professeure', 'a teacher'], nurse: ['infirmier', 'infirmière', 'a nurse'],
+    doc: ['médecin', 'médecin', 'a doctor'], shop: ['vendeur', 'vendeuse', 'a shop assistant'],
+    stud: ['étudiant', 'étudiante', 'a student'], free: ['freelance', 'freelance', 'a freelancer'],
+    look: ['en recherche d\'emploi', 'en recherche d\'emploi', 'looking for a job'],
+  };
+  const HOBBIES = {
+    lire: ['lire', 'reading'], cuisiner: ['cuisiner', 'cooking'], voyager: ['voyager', 'travelling'],
+    sport: ['faire du sport', 'sport'], yoga: ['faire du yoga', 'yoga'], courir: ['courir', 'running'],
+    nager: ['nager', 'swimming'], promener: ['me promener', 'walks'], velo: ['faire du vélo', 'cycling'],
+    rando: ['faire de la randonnée', 'hiking'], danser: ['danser', 'dancing'], dessiner: ['dessiner', 'drawing'],
+    photo: ['faire de la photo', 'photography'], jardiner: ['jardiner', 'gardening'],
+    series: ['regarder des séries', 'TV series'], musique: ['écouter de la musique', 'music'],
+    jeux: ['jouer aux jeux vidéo', 'video games'], amis: ['voir mes amis', 'seeing friends'],
+  };
+  const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+  const MONTHS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const words = n => numFr(n).split(' ').join('-').replace(/-et-/g, ' et ');
+  function profileDefaults() {
+    return { name: S.settings.name || '', gender: 'f', age: '', bday: '', bmonth: '', country: '', hometown: '', city: '',
+      home: 'apt', job: '', jobCustom: '', hobbies: [], brothers: 0, sisters: 0, kids: 0 };
+  }
+  function P() { return Object.assign(profileDefaults(), S.profile || {}); }
+  const hasProfile = () => !!(S.profile && S.profile.name);
+  function profileValues() {
+    const p = P(), f = p.gender === 'f', c = COUNTRIES[p.country] || null;
+    const job = p.jobCustom ? [p.jobCustom, p.jobCustom, p.jobCustom] : (JOBS[p.job] || null);
+    const hob = p.hobbies.map(k => HOBBIES[k]).filter(Boolean);
+    const count = (n, one, many) => n === 1 ? (one) : words(n) + ' ' + many;
+    let siblings;
+    if (!p.brothers && !p.sisters) siblings = 'Non, je suis ' + (f ? 'fille' : 'fils') + ' unique.';
+    else siblings = 'Oui, j\'ai ' + [p.brothers ? count(+p.brothers, 'un frère', 'frères') : '', p.sisters ? count(+p.sisters, 'une sœur', 'sœurs') : ''].filter(Boolean).join(' et ') + '.';
+    const kids = !+p.kids ? 'Non, je n\'ai pas d\'enfants.' : 'Oui, j\'ai ' + count(+p.kids, 'un enfant', 'enfants') + '.';
+    return {
+      name: p.name || 'Alex', e: f ? 'e' : '',
+      city: p.city || 'Paris',
+      hometown: p.hometown || (c ? c[0] : 'Kyiv'),
+      from: c ? c[1] : 'd\'Ukraine', inCountry: c ? c[2] : 'en Ukraine', countryEn: c ? c[5] : 'Ukraine',
+      nat: c ? c[f ? 4 : 3] : (f ? 'ukrainienne' : 'ukrainien'),
+      job: job ? job[f ? 1 : 0] : 'développeu' + (f ? 'se' : 'r'), jobEn: job ? job[2] : 'a developer',
+      hobby1: hob[0] ? hob[0][0] : 'lire', hobby2: hob[1] ? hob[1][0] : 'voyager',
+      age: p.age ? 'J\'ai ' + words(+p.age) + ' ans.' : 'J\'ai trente ans.',
+      birthday: p.bday && p.bmonth !== '' ? 'C\'est le ' + (+p.bday === 1 ? 'premier' : words(+p.bday)) + ' ' + MONTHS[+p.bmonth] + '.' : 'C\'est le douze mai.',
+      home: p.home === 'house' ? 'une maison' : 'un appartement',
+      siblings, kids,
+    };
+  }
+  function personalize(u) {
+    const v = profileValues();
+    return JSON.parse(JSON.stringify(u).replace(/\{(\w+)\}/g, (m, k) => (k in v ? JSON.stringify(v[k]).slice(1, -1) : m)));
+  }
+  function introText() {
+    const v = profileValues(), p = P();
+    const parts = ['Bonjour ! Je m\'appelle ' + v.name + '.', p.age ? v.age : '', 'Je viens ' + v.from + ' et j\'habite à ' + v.city + '.',
+      'Je suis ' + v.job + '.', p.hobbies.length ? 'J\'aime ' + p.hobbies.map(k => HOBBIES[k][0]).slice(0, 3).join(', ').replace(/, ([^,]*)$/, ' et $1') + '.' : '',
+      'J\'apprends le français tous les jours !'];
+    return parts.filter(Boolean).join(' ');
+  }
+
+  function renderProfile() {
+    tab = 'settings';
+    document.body.classList.remove('in-lesson');
+    document.querySelectorAll('.tabbar button').forEach(b => b.classList.toggle('active', b.dataset.tab === 'settings'));
+    app.innerHTML = ''; window.scrollTo(0, 0);
+    const p = P();
+    const set = (k, v) => { p[k] = v; S.profile = p; if (k === 'name') S.settings.name = v; save(); preview(); };
+    const field = (label, control, hint) => h('label', { class: 'pfield' }, h('span', null, label), control, hint ? h('small', { class: 'muted' }, hint) : null);
+    const input = (k, attrs) => h('input', Object.assign({ class: 'pinput', value: p[k] || '', oninput: e => set(k, e.target.value.trim()) }, attrs || {}));
+    const select = (k, opts, ph) => h('select', { class: 'pinput', onchange: e => set(k, e.target.value) },
+      ph ? h('option', { value: '' }, ph) : null,
+      opts.map(([v, t]) => h('option', { value: v, selected: String(p[k]) === String(v) ? 'selected' : false }, t)));
+    const seg = (k, opts) => h('div', { class: 'seg' }, opts.map(([v, t]) => h('button', { type: 'button', class: String(p[k]) === String(v) ? 'on' : '',
+      onclick: e => { set(k, v); e.currentTarget.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === e.currentTarget)); } }, t)));
+    const nums = (k, max) => select(k, Array.from({ length: max + 1 }, (_, i) => [i, String(i)]));
+    const chips = h('div', { class: 'chips' }, Object.entries(HOBBIES).map(([k, [fr, en]]) => h('button', { type: 'button', class: p.hobbies.includes(k) ? 'on' : '',
+      onclick: e => { const i = p.hobbies.indexOf(k); if (i >= 0) p.hobbies.splice(i, 1); else p.hobbies.push(k); e.currentTarget.classList.toggle('on'); set('hobbies', p.hobbies); } }, fr, h('small', null, en))));
+    const introBox = h('div', { class: 'intro' });
+    function preview() {
+      const t = introText();
+      introBox.innerHTML = '';
+      introBox.append(h('div', { class: 'intro-fr' }, t), h('div', { class: 'row', style: 'margin-top:10px' },
+        h('button', { class: 'btn ghost', type: 'button', onclick: () => speak(t) }, '🔊 Listen'), h('button', { class: 'btn ghost', type: 'button', onclick: () => speak(t, { slow: true }) }, '🐢 Slow')));
+    }
+    app.append(
+      h('h1', { class: 'greet' }, 'Mon profil'),
+      h('p', { class: 'muted greet-sub' }, 'Lessons use these details, so the dialogues and example answers are about you. Saved only on this phone.'),
+      h('section', { class: 'block pform' },
+        field('Your name', input('name', { placeholder: 'e.g. Yuliia', autocomplete: 'given-name' })),
+        field('I am', seg('gender', [['f', 'une femme'], ['m', 'un homme']]), 'Needed for French endings: enchantée, ukrainienne…'),
+        field('Age', input('age', { type: 'number', inputmode: 'numeric', min: 10, max: 99, placeholder: '—' })),
+        field('Birthday', h('div', { class: 'two tight' }, select('bday', Array.from({ length: 31 }, (_, i) => [i + 1, String(i + 1)]), 'Day'), select('bmonth', MONTHS_EN.map((m, i) => [i, m]), 'Month'))),
+        field('I come from', select('country', Object.entries(COUNTRIES).map(([k, c]) => [k, c[5] === 'the UK' ? 'United Kingdom' : c[5] === 'the USA' ? 'United States' : c[5]]), 'Choose a country')),
+        field('City where I grew up', input('hometown', { placeholder: 'e.g. Kyiv' })),
+        field('City where I live now', input('city', { placeholder: 'e.g. Luxembourg' })),
+        field('I live in', seg('home', [['apt', 'un appartement'], ['house', 'une maison']])),
+        field('My job', select('job', Object.entries(JOBS).map(([k, j]) => [k, j[2].replace(/^an? /, '')]), 'Choose a job')),
+        field('Or type it in French', input('jobCustom', { placeholder: 'e.g. architecte' }), 'Leave empty to use the list.'),
+        field('What I like doing', chips, 'Tap a few. The first two appear in your answers.'),
+        h('div', { class: 'two' }, field('Brothers', nums('brothers', 6)), field('Sisters', nums('sisters', 6))),
+        field('Children', nums('kids', 6))),
+      h('section', { class: 'block' }, h('h2', null, 'Your introduction in French'), h('p', { class: 'muted small' }, 'Practise saying this out loud. It updates as you fill the form.'), introBox),
+      h('button', { class: 'btn orange block', onclick: () => go('today') }, 'Save and go to today'));
+    preview();
   }
 
   // ───────────── boot ─────────────

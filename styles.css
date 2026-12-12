@@ -233,3 +233,24 @@ select, .name-input { font: inherit; padding: 8px 10px; border-radius: 10px; bor
 .stat span { font-size: 13px; color: var(--muted); }
 .confetti { font-size: 76px; text-align: center; animation: pop .6s cubic-bezier(.2,1.4,.4,1); }
 @keyframes pop { from { transform: scale(.3) rotate(-20deg); opacity: 0; } }
+
+/* profile */
+.profile-strip { background: var(--blue-soft); }
+.profile-strip .review-count { background: var(--blue); font-size: 22px; }
+.profile-strip .chev { color: var(--blue); }
+.pform { display: grid; gap: 14px; }
+.pfield { display: grid; gap: 6px; font-weight: 600; font-size: 15px; }
+.pfield small { font-weight: 400; }
+.pinput { font: inherit; font-weight: 400; width: 100%; max-width: none; padding: 12px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink); }
+.pinput:focus { border-color: var(--orange); outline: none; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.two.tight { gap: 6px; }
+.seg { display: flex; background: var(--bg); border: 1.5px solid var(--line); border-radius: 12px; padding: 3px; }
+.seg button { flex: 1; border: 0; background: none; padding: 9px; border-radius: 9px; font-weight: 600; cursor: pointer; }
+.seg button.on { background: var(--orange); color: #fff; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips button { border: 1.5px solid var(--line); background: var(--surface); border-radius: 99px; padding: 6px 12px; cursor: pointer; font-weight: 600; font-size: 15px; }
+.chips button small { display: block; font-weight: 400; font-size: 11px; color: var(--muted); }
+.chips button.on { background: var(--orange-soft); border-color: var(--orange); color: var(--orange-deep); }
+.intro-fr { font-size: 19px; line-height: 1.55; color: var(--blue); font-weight: 600; }
+@media (prefers-color-scheme: dark) { .intro-fr { color: #fff; } .chips button.on { color: #ffb37a; } }
