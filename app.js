@@ -90,33 +90,98 @@
 
   // ───────────── speech: speaking (recognition) ─────────────
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  function listen() {
+  let activeRec = null;
+  // Starts listening. onLive(text) gets partial text. Resolves with all transcripts heard.
+  // iPhone often never sends a "final" result, so we keep the latest partial text too.
+  function listen(onLive) {
     return new Promise((resolve, reject) => {
       if (!SR) return reject(new Error('unsupported'));
       const r = new SR();
-      r.lang = 'fr-FR'; r.interimResults = false; r.maxAlternatives = 3; r.continuous = false;
-      let got = false;
+      activeRec = r;
+      r.lang = 'fr-FR'; r.interimResults = true; r.maxAlternatives = 5; r.continuous = false;
+      const heard = new Set(); let latest = '';
+      let errored = null;
       r.onresult = e => {
-        got = true;
-        const alts = Array.from(e.results[0]).map(a => a.transcript);
-        resolve(alts);
+        let txt = '';
+        for (let i = 0; i < e.results.length; i++) {
+          txt += e.results[i][0].transcript + ' ';
+          if (e.results[i].isFinal) Array.from(e.results[i]).forEach(a => heard.add(a.transcript));
+        }
+        latest = txt.trim();
+        if (onLive) onLive(latest);
       };
-      r.onerror = e => { if (!got) reject(new Error(e.error || 'error')); };
-      r.onend = () => { if (!got) reject(new Error('no-speech')); };
-      try { r.start(); } catch (e) { reject(e); }
-      setTimeout(() => { try { r.stop(); } catch (e) { /* ignore */ } }, 9000);
+      r.onerror = e => { errored = e.error || 'error'; };
+      r.onend = () => {
+        activeRec = null;
+        if (latest) heard.add(latest);
+        if (heard.size) resolve(Array.from(heard));
+        else reject(new Error(errored || 'no-speech'));
+      };
+      try { r.start(); } catch (e) { activeRec = null; reject(e); }
+      setTimeout(() => { try { r.stop(); } catch (e) { /* ignore */ } }, 12000);
     });
   }
-  function norm(s) {
-    return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
-      .replace(/\(e\)|\(s\)/g, '').replace(/[^a-z0-9' ]+/g, ' ').replace(/'/g, ' ').split(/\s+/).filter(Boolean);
+  function stopListening() { if (activeRec) try { activeRec.stop(); } catch (e) { /* ignore */ } }
+
+  // Numbers: the recogniser often writes "15" instead of "quinze".
+  const UNITS = ['zero','un','deux','trois','quatre','cinq','six','sept','huit','neuf','dix','onze','douze','treize','quatorze','quinze','seize','dix sept','dix huit','dix neuf'];
+  const TENS = { 20: 'vingt', 30: 'trente', 40: 'quarante', 50: 'cinquante', 60: 'soixante' };
+  function numFr(n) {
+    if (n < 20) return UNITS[n];
+    if (n === 100) return 'cent';
+    if (n > 100) return String(n);
+    if (n < 70) { const t = Math.floor(n / 10) * 10, u = n % 10; return TENS[t] + (u === 0 ? '' : u === 1 ? ' et un' : ' ' + UNITS[u]); }
+    if (n < 80) return 'soixante ' + (n === 71 ? 'et onze' : UNITS[n - 60]);
+    return 'quatre vingt' + (n === 80 ? 's' : ' ' + UNITS[n - 80]);
   }
-  function similarity(target, heard) {
+  function norm(s) {
+    return s.toLowerCase()
+      .replace(/(\d+)\s*h\s*(\d+)/g, '$1 heures $2').replace(/(\d+)\s*h\b/g, '$1 heures')
+      .replace(/(\d+)\s*(€|euros?)/g, '$1 euros').replace(/%/g, ' pour cent')
+      .replace(/\d+/g, d => ' ' + numFr(+d) + ' ')
+      .normalize('NFD').replace(/[̀-ͯ]/g, '')
+      .replace(/œ/g, 'oe').replace(/\(e\)|\(s\)/g, '')
+      .replace(/[-’']/g, ' ').replace(/[^a-z0-9 ]+/g, ' ')
+      .split(/\s+/).filter(Boolean);
+  }
+  function lev(a, b) {
+    const m = a.length, n = b.length; if (!m) return n; if (!n) return m;
+    let prev = Array.from({ length: n + 1 }, (_, j) => j);
+    for (let i = 1; i <= m; i++) {
+      const cur = [i];
+      for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      prev = cur;
+    }
+    return prev[n];
+  }
+  // Two words "match" if they're the same or close (sounds-alike spellings, small slips).
+  function close(a, b) {
+    if (a === b) return 1;
+    const strip = w => w.replace(/(e|es|s|x|t|ent|ez|er|ai|ais|ait)$/, '');
+    if (strip(a) && strip(a) === strip(b)) return 0.9; // parle/parlez/parler, fatigue/fatiguee
+    const d = lev(a, b), L = Math.max(a.length, b.length);
+    if (L <= 3) return d === 0 ? 1 : 0;
+    return d / L <= 0.34 ? 0.75 : 0;
+  }
+  // Returns { score 0-100, marks: [true/false per target word], words }
+  function compare(target, heard) {
     const t = norm(target), h = norm(heard);
-    if (!t.length) return 0;
-    const pool = h.slice(); let hit = 0;
-    t.forEach(w => { const i = pool.indexOf(w); if (i >= 0) { hit++; pool.splice(i, 1); } });
-    return Math.round(100 * hit / Math.max(t.length, h.length * 0.8));
+    const used = new Array(h.length).fill(false);
+    let pts = 0; const marks = [];
+    t.forEach(w => {
+      let best = 0, bi = -1;
+      h.forEach((x, i) => { if (!used[i]) { const c = close(w, x); if (c > best) { best = c; bi = i; } } });
+      if (best > 0) { used[bi] = true; pts += best; marks.push(true); } else marks.push(false);
+    });
+    let score = t.length ? Math.round(100 * pts / t.length) : 0;
+    // Also compare without spaces, so "jai" = "j'ai", "sil" = "s'il", "bon jour" = "bonjour".
+    const tj = t.join(''), hj = h.join('');
+    const charScore = tj.length ? Math.round(100 * (1 - lev(tj, hj) / Math.max(tj.length, hj.length))) - 10 : 0;
+    if (charScore > score) { score = charScore; if (charScore >= 80) marks.fill(true); }
+    return { score: Math.max(0, score), marks, words: t };
+  }
+  function bestMatch(target, alts) {
+    return alts.map(a => Object.assign(compare(target, a), { a })).sort((x, y) => y.score - x.score)[0];
   }
 
   // ───────────── DOM helpers ─────────────
@@ -261,7 +326,7 @@
       h('div', { class: 'card' },
         h('b', null, 'Speaking practice'),
         h('div', { class: 'muted small', style: 'margin-top:6px' }, SR
-          ? 'Speech recognition is available ✓. The first time, allow microphone and speech recognition. On iPhone, Dictation must be on (Settings → General → Keyboard → Enable Dictation).'
+          ? 'Speech recognition is available ✓. For best results on iPhone: 1) Settings → General → Keyboard → Enable Dictation. 2) Settings → General → Keyboard → Keyboards → Add New Keyboard → French (France) — this gives iPhone the French dictation model. 3) Speak a little slower than normal, in a quiet place, and tap ⏹ when you finish. Numbers can be said or will be matched as digits.'
           : 'Speech recognition isn\'t available in this browser. You can still speak along and check yourself.')),
       h('div', { class: 'card' },
         h('b', null, 'Install on iPhone'),
@@ -417,30 +482,44 @@
     const reveal = h('div', { style: opts.hidden ? 'display:none' : '' });
     if (opts.hidden) reveal.append(h('div', { class: 'fr' }, target), h('div', { class: 'audio-row' }, audioBtn(target)));
     const box = h('div', { class: 'center', style: 'margin-top:8px' });
+    const showMe = () => { reveal.style.display = ''; };
     if (SR) {
+      let tries = 0, listening = false;
+      const label = h('div', { class: 'muted small', style: 'margin-top:6px' }, 'Tap, speak, tap again to stop');
       const mic = h('button', { class: 'mic-btn', 'aria-label': 'Speak', onclick: async () => {
+        if (listening) { stopListening(); return; }
         speechSynthesis.cancel();
-        mic.classList.add('listening');
-        out.innerHTML = ''; out.append(h('div', { class: 'feedback info' }, 'Listening… speak now'));
+        listening = true; mic.classList.add('listening'); mic.textContent = '⏹'; label.textContent = 'Listening… tap ⏹ when you finish';
+        const live = h('div', { class: 'heard' }, '…');
+        out.innerHTML = ''; out.append(live);
         try {
-          const alts = await listen();
-          const best = alts.map(a => ({ a, s: similarity(target, a) })).sort((x, y) => y.s - x.s)[0];
-          const score = Math.min(100, best.s);
+          const alts = await listen(t => { live.textContent = '« ' + t + ' »'; });
+          tries++;
+          const best = bestMatch(target, alts);
+          const score = Math.min(100, best.score);
+          const wordsView = h('div', { class: 'heard-words' }, best.words.map((w, i) => h('span', { class: best.marks[i] ? 'hit' : 'miss' }, w)));
+          const level = score >= 80 ? ['ok', 'Parfait ! 🎉'] : score >= 55 ? ['ok', 'Très bien ! 👍'] : score >= 30 ? ['info', 'Pas mal — almost there'] : ['no', 'Not quite — listen and try again'];
           out.innerHTML = '';
-          out.append(h('div', { class: 'heard' }, '« ' + best.a + ' »'),
-            h('div', { class: 'feedback ' + (score >= 70 ? 'ok' : 'no') }, score >= 85 ? 'Parfait ! ' + score + '% 🎉' : score >= 70 ? 'Très bien ! ' + score + '%' : score + '% — listen again and try once more'));
-          reveal.style.display = '';
+          out.append(h('div', { class: 'heard' }, 'I heard: « ' + best.a + ' »'), wordsView,
+            h('div', { class: 'feedback ' + level[0] }, level[1] + ' (' + score + '%)'),
+            score < 55 ? h('div', { class: 'row', style: 'margin-top:8px' },
+              h('button', { class: 'btn ghost', onclick: () => speak(target, { slow: true }) }, '🐢 Listen slowly'),
+              tries >= 2 ? h('button', { class: 'btn ghost', onclick: () => { out.innerHTML = ''; out.append(h('div', { class: 'feedback ok' }, 'OK — counted as practised ✓')); } }, 'I said it right') : null) : '');
+          showMe();
         } catch (err) {
           out.innerHTML = '';
-          out.append(h('div', { class: 'feedback info' }, err.message === 'not-allowed' || err.message === 'service-not-allowed'
-            ? 'Microphone or speech recognition is blocked. Check Settings, or just say it aloud.'
-            : 'I didn\'t catch that. Tap 🎤 and try again.'));
-          reveal.style.display = '';
-        } finally { mic.classList.remove('listening'); }
+          const blocked = err.message === 'not-allowed' || err.message === 'service-not-allowed';
+          out.append(h('div', { class: 'feedback info' }, blocked
+            ? 'Microphone or speech recognition is blocked. See Settings → Speaking practice. You can still say it aloud.'
+            : 'I didn\'t catch that. Tap 🎤, speak a little slower, then tap ⏹.'));
+          showMe();
+        } finally {
+          listening = false; mic.classList.remove('listening'); mic.textContent = '🎤'; label.textContent = 'Tap, speak, tap again to stop';
+        }
       } }, '🎤');
-      box.append(mic, h('div', { class: 'muted small', style: 'margin-top:6px' }, 'Tap and speak'));
+      box.append(mic, label);
     } else {
-      box.append(h('button', { class: 'btn ghost', onclick: () => { reveal.style.display = ''; speak(target); } }, '🗣️ I said it — check'));
+      box.append(h('button', { class: 'btn ghost', onclick: () => { showMe(); speak(target); } }, '🗣️ I said it — check'));
     }
     return h('div', null, box, out, reveal);
   }

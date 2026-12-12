@@ -146,3 +146,7 @@ select { font: inherit; padding: 8px; border-radius: 10px; border: 1px solid var
 .heard { text-align: center; font-style: italic; color: var(--muted); }
 .confetti { font-size: 72px; text-align: center; animation: pop .6s ease; }
 @keyframes pop { from { transform: scale(.3); opacity: 0; } }
+.heard-words { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 8px; }
+.heard-words span { padding: 3px 8px; border-radius: 8px; font-weight: 600; }
+.heard-words .hit { background: var(--green-soft); color: var(--green); }
+.heard-words .miss { background: var(--line); color: var(--muted); text-decoration: line-through; }
