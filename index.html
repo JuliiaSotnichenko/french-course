@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Petit à petit — French</title>
+  <meta name="description" content="10 minutes of French a day, from A1 to B1.">
+  <meta name="theme-color" content="#1f3a5f">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Petit à petit">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">🥐 Petit à petit</div>
+    <div class="streak" id="streak" title="Day streak">🔥 0</div>
+  </header>
+  <main id="app" aria-live="polite"></main>
+  <nav class="tabbar" id="tabbar">
+    <button data-tab="today" class="active"><span>☀️</span>Today</button>
+    <button data-tab="course"><span>🗺️</span>Course</button>
+    <button data-tab="words"><span>📇</span>Words</button>
+    <button data-tab="settings"><span>⚙️</span>Settings</button>
+  </nav>
+  <script src="content.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
