@@ -6,6 +6,7 @@
   const COURSE = window.COURSE;
   const LESSON_NAMES = ['Words', 'Conversation', 'Read & speak'];
   const LESSON_ICONS = ['📇', '💬', '📖'];
+  const LESSON_SHORT = ['Words', 'Talk', 'Read'];
   const STORE_KEY = 'pap-progress-v1';
   const BOX_DAYS = [0, 1, 2, 4, 8, 16, 32]; // Leitner intervals
 
@@ -14,11 +15,11 @@
     done: {},            // "unitId:lessonIndex" -> ISO date
     srs: {},             // cardId -> { box, due }
     days: {},            // "YYYY-MM-DD" -> minutes
-    settings: { rate: 0.9, voice: '', showEn: true, goal: 10 },
+    settings: { rate: 0.9, voice: '', showEn: true, goal: 10, name: '' },
   });
   let S = load();
   function load() {
-    try { return Object.assign(defaults(), JSON.parse(localStorage.getItem(STORE_KEY)) || {}); }
+    try { const d = defaults(), x = JSON.parse(localStorage.getItem(STORE_KEY)) || {}; const r = Object.assign(d, x); r.settings = Object.assign(defaults().settings, x.settings || {}); return r; }
     catch (e) { return defaults(); }
   }
   function save() { localStorage.setItem(STORE_KEY, JSON.stringify(S)); }
@@ -216,6 +217,21 @@
   }
   document.getElementById('tabbar').addEventListener('click', e => { const b = e.target.closest('button'); if (b) go(b.dataset.tab); });
 
+  function plaque(u, ui, small) {
+    return h('div', { class: 'plaque lvl-' + u.level.toLowerCase() + (small ? ' small' : '') },
+      h('div', { class: 'plaque-in' },
+        h('div', { class: 'plaque-top' }, u.level + ', unité ' + (ui + 1)),
+        h('div', { class: 'plaque-title' }, u.title.replace(/ (\d)/g, '\u00a0$1').replace(/–/g, '\u2011')),
+        h('div', { class: 'plaque-sub' }, u.en)));
+  }
+  function ring(mins, goal) {
+    const r = 34, c = 2 * Math.PI * r, p = Math.min(1, mins / goal);
+    const svg = '<svg viewBox="0 0 80 80" width="84" height="84" aria-hidden="true">' +
+      '<circle cx="40" cy="40" r="' + r + '" fill="none" stroke="var(--ring-bg)" stroke-width="8"/>' +
+      '<circle cx="40" cy="40" r="' + r + '" fill="none" stroke="var(--orange)" stroke-width="8" stroke-linecap="round" ' +
+      'stroke-dasharray="' + c + '" stroke-dashoffset="' + (c * (1 - p)) + '" transform="rotate(-90 40 40)" class="ring-fill"/></svg>';
+    return h('div', { class: 'ring' }, h('div', { html: svg }), h('div', { class: 'ring-txt' }, h('b', null, mins), h('span', null, 'of ' + goal + ' min')));
+  }
   function renderToday() {
     app.innerHTML = '';
     const nl = nextLesson();
@@ -223,63 +239,67 @@
     const goal = S.settings.goal;
     const due = dueCards(99).length;
     const doneCount = allLessons.filter(l => isDone(l.key)).length;
+    const hour = new Date().getHours();
+    const hello = hour < 12 ? 'Bonjour' : hour < 18 ? 'Bon après-midi' : 'Bonsoir';
 
-    const hero = h('div', { class: 'card hero' },
-      h('div', { class: 'muted small' }, mins >= goal ? 'Goal reached today — bravo ! 🎉' : 'Today\'s 10 minutes'),
-      nl ? [
-        h('h1', null, LESSON_ICONS[nl.li] + ' ' + nl.u.title),
-        h('div', { class: 'muted' }, nl.u.level + ' · Unit ' + (nl.ui + 1) + ' · ' + LESSON_NAMES[nl.li] + ' · ' + nl.u.en),
-      ] : h('h1', null, 'Course complete! 🏆'),
-      h('div', { style: 'margin:14px 0 6px' }, h('div', { class: 'progress' }, h('i', { style: 'width:' + Math.min(100, mins / goal * 100) + '%' }))),
-      h('div', { class: 'muted small' }, mins + ' / ' + goal + ' min today'),
-      h('div', { style: 'margin-top:14px' },
-        nl ? h('button', { class: 'btn block', onclick: () => startLesson(nl) }, mins >= goal ? 'Keep going ▶' : 'Start ▶')
-          : h('button', { class: 'btn block', onclick: () => startReview() }, 'Review words ▶')));
-    app.append(hero);
+    app.append(h('h1', { class: 'greet' }, hello + (S.settings.name ? ', ' + S.settings.name : '') + ' !'));
+    app.append(h('p', { class: 'muted greet-sub' }, mins >= goal ? 'Today\'s goal is done. Bravo !' : nl ? 'Your next stop is ready.' : 'You reached the last stop.'));
 
-    if (due > 0) app.append(h('div', { class: 'card' },
-      h('b', null, '📇 ' + due + ' word' + (due > 1 ? 's' : '') + ' to review'),
-      h('div', { class: 'muted small' }, 'Reviews are added to the start of each lesson automatically. You can also do them now.'),
-      h('div', { style: 'margin-top:10px' }, h('button', { class: 'btn ghost block', onclick: () => startReview() }, 'Review now'))));
+    if (nl) {
+      app.append(h('button', { class: 'plaque-btn', onclick: () => startLesson(nl), 'aria-label': 'Start ' + nl.u.title }, plaque(nl.u, nl.ui)));
+      app.append(h('div', { class: 'today-panel' },
+        ring(mins, goal),
+        h('div', { class: 'today-info' },
+          h('div', { class: 'lesson-kind' }, LESSON_ICONS[nl.li] + ' ' + LESSON_NAMES[nl.li]),
+          h('div', { class: 'muted small' }, ['Learn and say 10 new words', 'Hear a real conversation, then play a part', 'Read a short text and answer out loud'][nl.li]),
+          h('button', { class: 'btn orange block', onclick: () => startLesson(nl) }, mins >= goal ? 'Keep going' : mins > 0 ? 'Continue' : 'Start lesson'))));
+    } else {
+      app.append(h('div', { class: 'today-panel' }, ring(mins, goal), h('div', { class: 'today-info' }, h('div', { class: 'lesson-kind' }, 'All 78 lessons done 🏆'), h('button', { class: 'btn orange block', onclick: () => startReview() }, 'Review words'))));
+    }
+
+    if (due > 0) app.append(h('button', { class: 'review-strip', onclick: () => startReview() },
+      h('span', { class: 'review-count' }, due), h('span', null, h('b', null, due > 1 ? 'words want a review' : 'word wants a review'), h('br'), h('span', { class: 'muted small' }, 'About ' + Math.max(1, Math.round(due / 6)) + ' min')), h('span', { class: 'chev' }, '›')));
 
     const week = h('div', { class: 'week' });
-    const labels = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+    const labels = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
     for (let i = 6; i >= 0; i--) {
-      const d = addDays(new Date(), -i);
-      week.append(h('div', null, labels[d.getDay()], h('i', { class: S.days[dayKey(d)] ? 'on' : '' }, S.days[dayKey(d)] ? '✓' : '')));
+      const d = addDays(new Date(), -i), on = !!S.days[dayKey(d)];
+      week.append(h('div', { class: (on ? 'on' : '') + (i === 0 ? ' today' : '') }, h('i'), h('span', null, labels[d.getDay()])));
     }
-    app.append(h('div', { class: 'stats' },
-      h('div', { class: 'stat' }, h('b', null, '🔥 ' + streak()), h('span', null, 'day streak')),
-      h('div', { class: 'stat' }, h('b', null, Object.keys(S.srs).length), h('span', null, 'words & phrases')),
-      h('div', { class: 'stat' }, h('b', null, doneCount + '/' + allLessons.length), h('span', null, 'lessons'))));
-    app.append(h('div', { class: 'card' }, h('b', null, 'This week'), week));
-    app.append(h('div', { class: 'card' },
-      h('b', null, 'How a day works'),
-      h('div', { class: 'muted small', style: 'margin-top:6px' },
-        '1. Quick review of words due today. 2. One lesson (about 8 minutes): words, a conversation, or reading + speaking. Each unit has all three. Speak out loud every time you see the 🎤 — that\'s where the progress happens.')));
+    app.append(h('section', { class: 'block' },
+      h('div', { class: 'block-head' }, h('h2', null, 'Cette semaine'), h('span', { class: 'streak-big' }, '🔥 ' + streak() + (streak() === 1 ? ' day' : ' days'))),
+      week));
+    app.append(h('section', { class: 'block nums' },
+      h('div', null, h('b', null, Object.keys(S.srs).length), h('span', null, 'words and phrases')),
+      h('div', null, h('b', null, doneCount), h('span', null, 'of ' + allLessons.length + ' lessons')),
+      h('div', null, h('b', null, (nl ? nl.u.level : 'B1')), h('span', null, 'current level'))));
   }
 
   function renderCourse() {
     app.innerHTML = '';
-    app.append(h('h1', null, 'Your path'), h('p', { class: 'muted' }, 'A1 → A2 → B1. Each unit has three 10‑minute lessons. Tap any lesson to do or redo it.'));
+    app.append(h('h1', { class: 'greet' }, 'Your line'), h('p', { class: 'muted greet-sub' }, 'Every unit is a stop with three short lessons. Tap any lesson to do it or do it again.'));
     const nl = nextLesson();
-    let level = '';
+    const levels = { A1: 'Beginner: everyday survival', A2: 'Elementary: past and plans', B1: 'Intermediate: opinions and stories' };
+    let level = '', line = null;
     COURSE.forEach((u, ui) => {
       if (u.level !== level) {
         level = u.level;
-        const desc = { A1: 'Beginner — survive everyday situations', A2: 'Elementary — talk about past & plans', B1: 'Intermediate — opinions, stories, feelings' }[level];
-        app.append(h('div', { class: 'level-head' }, h('span', { class: 'badge' }, level), h('span', { class: 'muted small' }, desc)));
+        app.append(h('div', { class: 'line-head lvl-' + level.toLowerCase() }, h('span', { class: 'line-badge' }, level), h('span', null, levels[level])));
+        line = h('ol', { class: 'metro lvl-' + level.toLowerCase() });
+        app.append(line);
       }
-      const unitDone = [0, 1, 2].every(li => isDone(u.id + ':' + li));
-      app.append(h('div', { class: 'card' },
-        h('div', { class: 'unit' + (unitDone ? ' done' : '') },
-          h('div', { class: 'num' }, unitDone ? '✓' : ui + 1),
-          h('div', { class: 'info' }, h('b', null, u.title), h('span', { class: 'muted small' }, u.en))),
-        h('div', { class: 'lessons' }, [0, 1, 2].map(li => {
-          const key = u.id + ':' + li;
-          const cls = (isDone(key) ? 'done' : '') + (nl && nl.key === key ? ' next' : '');
-          return h('button', { class: cls, onclick: () => startLesson({ u, ui, li, key }) }, LESSON_ICONS[li] + ' ' + LESSON_NAMES[li]);
-        }))));
+      const doneN = [0, 1, 2].filter(li => isDone(u.id + ':' + li)).length;
+      const here = nl && nl.u === u;
+      line.append(h('li', { class: 'stop' + (doneN === 3 ? ' done' : '') + (here ? ' here' : '') },
+        h('span', { class: 'dot', 'aria-hidden': 'true' }),
+        h('div', { class: 'stop-body' },
+          h('div', { class: 'stop-title' }, u.title, here ? h('span', { class: 'here-tag' }, 'You are here') : null),
+          h('div', { class: 'muted small' }, u.en),
+          h('div', { class: 'lessons' }, [0, 1, 2].map(li => {
+            const key = u.id + ':' + li;
+            const cls = (isDone(key) ? 'done' : '') + (nl && nl.key === key ? ' next' : '');
+            return h('button', { class: cls, onclick: () => startLesson({ u, ui, li, key }) }, (isDone(key) ? '✓ ' : LESSON_ICONS[li] + ' ') + LESSON_SHORT[li]);
+          })))));
     });
   }
 
@@ -312,6 +332,7 @@
       voices.map(v => h('option', { value: v.name, selected: v.name === S.settings.voice ? 'selected' : false }, v.name + ' (' + v.lang + ')')));
     app.append(h('h1', null, 'Settings'),
       h('div', { class: 'card' },
+        h('div', { class: 'setting' }, h('b', null, 'Your name'), h('input', { class: 'name-input', type: 'text', value: S.settings.name, placeholder: 'For the greeting', oninput: e => { S.settings.name = e.target.value.trim(); save(); } })),
         h('div', { class: 'setting' }, h('b', null, 'French voice'), voiceSel),
         h('div', { class: 'muted small' }, voices.length ? 'Tip: on iPhone, add a better voice in Settings → Accessibility → Spoken Content → Voices → French (e.g. "Amélie" or "Thomas", Enhanced).' : 'No French voice found yet. On iPhone: Settings → Accessibility → Spoken Content → Voices → French.'),
         h('div', { class: 'setting' }, h('b', null, 'Speaking speed'), rateLabel),
@@ -391,7 +412,7 @@
   function startReview(limit) {
     const cards = dueCards(limit || 20);
     const list = cards.length ? cards : shuffle(Object.values(CARDS).filter(c => S.srs[c.id])).slice(0, limit || 10);
-    if (!list.length) { alert('No words yet — do your first lesson!'); return; }
+    if (!list.length) { alert('No words yet. Do your first lesson to collect some.'); return; }
     L = { l: null, steps: list.map(c => ({ type: 'flip', card: c })), i: 0, start: Date.now(), correct: 0, total: 0, review: true };
     renderStep();
   }
@@ -414,7 +435,7 @@
     if (action) app.append(h('div', { class: 'footer-actions' }, action));
     window.scrollTo(0, 0);
   }
-  const continueBtn = (label) => h('button', { class: 'btn block', onclick: next }, label || 'Continue');
+  const continueBtn = (label) => h('button', { class: 'btn orange block', onclick: next }, label || 'Continue');
 
   function renderStep() {
     const s = L.steps[L.i];
@@ -441,17 +462,17 @@
     const c = s.card;
     const back = h('div', { style: 'display:none' }, h('div', { class: 'fr' }, c.fr), h('div', { class: 'audio-row' }, audioBtn(c.fr), audioBtn(c.fr, true)));
     const grade = h('div', { class: 'row', style: 'display:none' },
-      h('button', { class: 'btn red', onclick: () => { gradeCard(c.id, false); L.total++; next(); } }, 'Again'),
-      h('button', { class: 'btn green', onclick: () => { gradeCard(c.id, true); L.total++; L.correct++; next(); } }, 'I knew it ✓'));
-    const show = h('button', { class: 'btn block', onclick: () => { back.style.display = ''; grade.style.display = ''; show.style.display = 'none'; speak(c.fr); } }, 'Show answer');
-    shell(h('div', { class: 'card center' }, h('div', { class: 'kicker' }, 'Review — say it in French'),
+      h('button', { class: 'btn ghost', onclick: () => { gradeCard(c.id, false); L.total++; next(); } }, 'Again'),
+      h('button', { class: 'btn blue', onclick: () => { gradeCard(c.id, true); L.total++; L.correct++; next(); } }, 'I knew it ✓'));
+    const show = h('button', { class: 'btn orange block', onclick: () => { back.style.display = ''; grade.style.display = ''; show.style.display = 'none'; speak(c.fr); } }, 'Show answer');
+    shell(h('div', { class: 'card center' }, h('div', { class: 'kicker' }, 'Review: say it in French'),
       h('div', { class: 'big-emoji' }, c.emoji), h('div', { class: 'en', style: 'font-size:20px;color:var(--ink)' }, c.en), back),
       h('div', null, show, grade));
   }
   function stepMcq(s) {
     let answered = false;
     const fb = h('div');
-    const cont = h('button', { class: 'btn block', disabled: 'disabled', onclick: next }, 'Continue');
+    const cont = h('button', { class: 'btn orange block', disabled: 'disabled', onclick: next }, 'Continue');
     const opts = h('div', { class: 'options' }, s.options.map(o => h('button', { class: 'option', onclick: e => {
       if (answered) return; answered = true; L.total++;
       const ok = o === s.answer;
@@ -498,13 +519,13 @@
           const best = bestMatch(target, alts);
           const score = Math.min(100, best.score);
           const wordsView = h('div', { class: 'heard-words' }, best.words.map((w, i) => h('span', { class: best.marks[i] ? 'hit' : 'miss' }, w)));
-          const level = score >= 80 ? ['ok', 'Parfait ! 🎉'] : score >= 55 ? ['ok', 'Très bien ! 👍'] : score >= 30 ? ['info', 'Pas mal — almost there'] : ['no', 'Not quite — listen and try again'];
+          const level = score >= 80 ? ['ok', 'Parfait ! 🎉'] : score >= 55 ? ['ok', 'Très bien ! 👍'] : score >= 30 ? ['info', 'Pas mal, almost there'] : ['no', 'Not quite. Listen and try again'];
           out.innerHTML = '';
           out.append(h('div', { class: 'heard' }, 'I heard: « ' + best.a + ' »'), wordsView,
             h('div', { class: 'feedback ' + level[0] }, level[1] + ' (' + score + '%)'),
             score < 55 ? h('div', { class: 'row', style: 'margin-top:8px' },
               h('button', { class: 'btn ghost', onclick: () => speak(target, { slow: true }) }, '🐢 Listen slowly'),
-              tries >= 2 ? h('button', { class: 'btn ghost', onclick: () => { out.innerHTML = ''; out.append(h('div', { class: 'feedback ok' }, 'OK — counted as practised ✓')); } }, 'I said it right') : null) : '');
+              tries >= 2 ? h('button', { class: 'btn ghost', onclick: () => { out.innerHTML = ''; out.append(h('div', { class: 'feedback ok' }, 'Counted as practised ✓')); } }, 'I said it right') : null) : '');
           showMe();
         } catch (err) {
           out.innerHTML = '';
@@ -519,7 +540,7 @@
       } }, '🎤');
       box.append(mic, label);
     } else {
-      box.append(h('button', { class: 'btn ghost', onclick: () => { showMe(); speak(target); } }, '🗣️ I said it — check'));
+      box.append(h('button', { class: 'btn ghost', onclick: () => { showMe(); speak(target); } }, '🗣️ I said it, show me'));
     }
     return h('div', null, box, out, reveal);
   }
@@ -568,7 +589,7 @@
           h('div', { class: 'fr left' }, fr), S.settings.showEn ? h('div', { class: 'muted small' }, en) : null,
           h('div', { class: 'row', style: 'margin-top:10px' }, h('button', { class: 'btn ghost', onclick: () => speak(fr) }, '🔊 Hear it'), h('button', { class: 'btn ghost', onclick: () => speak(fr, { slow: true }) }, '🐢 Slow')),
           speakBox(fr),
-          h('div', { style: 'margin-top:10px' }, h('button', { class: 'btn block', onclick: () => {
+          h('div', { style: 'margin-top:10px' }, h('button', { class: 'btn orange block', onclick: () => {
             area.append(h('div', { class: 'line me' }, h('div', { class: 'bubble' }, h('div', { class: 'who' }, who + ' (you)'), h('div', null, fr))));
             idx++; step();
           } }, 'Next line →'))));
@@ -592,7 +613,7 @@
       h('div', { class: 'card' }, textEl, en),
       h('div', { class: 'row' }, h('button', { class: 'btn ghost', onclick: playAllText }, '▶ Listen'),
         h('button', { class: 'btn ghost', onclick: e => { const on = en.style.display === 'none'; en.style.display = on ? '' : 'none'; e.currentTarget.textContent = on ? 'Hide English' : 'English'; } }, 'English')),
-      h('div', { class: 'card' }, h('div', { class: 'kicker' }, 'Read aloud — first sentence'), speakBox(sentences[0].trim()))),
+      h('div', { class: 'card' }, h('div', { class: 'kicker' }, 'Read the first sentence aloud'), speakBox(sentences[0].trim()))),
       continueBtn());
   }
   function stepAnswer(s) {
@@ -601,7 +622,7 @@
       h('div', { class: 'fr left' }, model), h('div', { class: 'row', style: 'margin-top:8px' }, h('button', { class: 'btn ghost', onclick: () => speak(model) }, '🔊 Listen'), h('button', { class: 'btn ghost', onclick: () => speak(model, { slow: true }) }, '🐢 Slow')),
       h('p', { class: 'muted small' }, 'Now say the example answer — or your own version — once more:'), speakBox(model));
     shell(h('div', null,
-      h('div', { class: 'card' }, h('div', { class: 'kicker' }, 'Speak — answer out loud'),
+      h('div', { class: 'card' }, h('div', { class: 'kicker' }, 'Answer out loud'),
         h('div', { class: 'fr left' }, qfr), S.settings.showEn ? h('div', { class: 'muted small' }, qen) : null,
         h('div', { class: 'row', style: 'margin-top:10px' }, h('button', { class: 'btn ghost', onclick: () => speak(qfr) }, '🔊 Question'))),
       h('p', { class: 'muted small center' }, 'Answer in French out loud (about your real life). No pressure — short is fine.'),
@@ -630,7 +651,7 @@
         h('div', { class: 'stat' }, h('b', null, mins), h('span', null, 'min today')),
         h('div', { class: 'stat' }, h('b', null, '🔥 ' + streak()), h('span', null, 'streak')))),
       h('div', null,
-        nl && mins < S.settings.goal ? h('button', { class: 'btn block', style: 'margin-bottom:10px', onclick: () => startLesson(nl) }, 'Next: ' + LESSON_NAMES[nl.li] + ' ▶') : null,
+        nl && mins < S.settings.goal ? h('button', { class: 'btn orange block', style: 'margin-bottom:10px', onclick: () => startLesson(nl) }, 'Next: ' + LESSON_NAMES[nl.li] + ' ▶') : null,
         h('button', { class: 'btn ghost block', onclick: () => { L = null; go('today'); } }, 'Done for today')));
     refreshStreak();
   }

@@ -1,6 +1,7 @@
 // Offline cache. Bump VERSION when files change.
-const VERSION = 'pap-v2';
+const VERSION = 'pap-v3';
 const FILES = ['./', 'index.html', 'styles.css', 'app.js', 'content.js', 'manifest.webmanifest',
+  'fonts.css', 'fonts/barlow-condensed-600.woff2', 'fonts/barlow-condensed-700.woff2', 'fonts/barlow-condensed-800.woff2',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
