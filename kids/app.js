@@ -172,10 +172,24 @@
   let voices = [];
   const loadVoices = () => { if ('speechSynthesis' in window) voices = speechSynthesis.getVoices().filter(v => /^fr/i.test(v.lang)); };
   if ('speechSynthesis' in window) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+  // Best French female voice first. iPad/iPhone names: Audrey, Aurélie, Marie (fr-FR), Amélie (fr-CA), Thomas (male).
+  // "Premium"/"Enhanced" are the big downloaded voices and sound most natural.
+  function voiceScore(v) {
+    const n = v.name.toLowerCase(), lang = v.lang.replace('_', '-').toLowerCase();
+    let s = lang === 'fr-fr' ? 50 : /^fr-(ca|be|ch)/.test(lang) ? 20 : 10;
+    if (/premium/.test(n)) s += 40; else if (/enhanced|amélioré|natural|neural|siri/.test(n)) s += 30;
+    if (/audrey|aurélie|aurelie|marie|amélie|amelie|virginie|julie|céline|celine|chantal|hortense|denise|élise|eloise|google fran/.test(n)) s += 25;
+    if (/thomas|jacques|nicolas|daniel|henri|paul|rémy|remy|antoine|guillaume|jean|claude|mathieu/.test(n)) s -= 30;
+    if (/eddy|flo|reed|rocko|sandy|shelley|grandma|grandpa|bells|bubbles|jester|organ|trinoids|whisper|zarvox|bad news|good news|albert|boing|cellos|wobble|superstar|ralph|fred|kathy|junior/.test(n)) s -= 40;
+    if (/google/.test(n)) s += 10;
+    return s;
+  }
+  const rankVoices = list => list.slice().sort((a, b) => voiceScore(b) - voiceScore(a));
+  const isFemale = v => /audrey|aurélie|aurelie|marie|amélie|amelie|virginie|julie|céline|celine|chantal|hortense|denise|élise|eloise|google fran|flo|sandy|shelley|grandma/i.test(v.name);
   function pickVoice() {
+    if (!voices.length) loadVoices();
     if (S.set.voice) { const v = voices.find(v => v.name === S.set.voice); if (v) return v; }
-    return voices.find(v => v.lang === 'fr-FR' && /amélie|audrey|marie|aurélie|premium|enhanced/i.test(v.name))
-      || voices.find(v => v.lang === 'fr-FR') || voices[0] || null;
+    return rankVoices(voices)[0] || null;
   }
   function speak(text, slow) {
     return new Promise(res => {
@@ -183,7 +197,7 @@
       speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text.replace(/…/g, '').replace(/\(e\)|\(s\)|\(nt\)/g, '').replace(/ \/ /g, ', '));
       u.lang = 'fr-FR'; const v = pickVoice(); if (v) u.voice = v;
-      u.rate = slow ? 0.55 : (S.set.slow ? 0.72 : 0.88); u.pitch = 1.05;
+      u.rate = slow ? 0.6 : (S.set.slow ? 0.75 : 0.9); u.pitch = 1.08;
       u.onend = u.onerror = () => res();
       speechSynthesis.speak(u);
       setTimeout(res, 6000);
@@ -376,14 +390,20 @@
   }
 
   function settings() {
+    loadVoices();
     const seg = (key, opts) => h('div', { class: 'seg' }, opts.map(([v, txt]) => h('button', { class: S.set[key] === v ? 'on' : '', onclick: () => { S.set[key] = v; save(); settings(); } }, txt)));
-    const vs = h('select', { onchange: e => { S.set.voice = e.target.value; save(); speak('Bonjour ! On apprend le français.'); } },
-      h('option', { value: '' }, 'Automatique'), voices.map(v => h('option', { value: v.name, selected: S.set.voice === v.name ? '' : null }, `${v.name} (${v.lang})`)));
+    const best = rankVoices(voices)[0];
+    const vs = h('select', { onchange: e => { S.set.voice = e.target.value; save(); speak('Bonjour ! On apprend le français ensemble.'); } },
+      h('option', { value: '' }, 'Automatique' + (best ? ' — ' + best.name : '')),
+      rankVoices(voices).map(v => h('option', { value: v.name, selected: S.set.voice === v.name ? '' : null }, `${isFemale(v) ? '👩' : '🗣️'} ${v.name} (${v.lang})`)));
     const nm = h('input', { type: 'text', value: S.set.name, placeholder: 'Ton prénom', maxlength: 20, oninput: e => { S.set.name = e.target.value.trim(); save(); } });
     render(topBar('Réglages', home),
       h('div', { class: 'set' }, h('h3', null, 'Traduction'), seg('hint', [['de', '🇩🇪 Deutsch'], ['uk', '🇺🇦 Українська'], ['none', '🇫🇷 Rien']])),
       h('div', { class: 'set' }, h('h3', null, 'Voix'), seg('slow', [[false, '🐇 Normale'], [true, '🐢 Lente']]), h('div', { style: 'height:10px' }), vs,
-        h('p', { class: 'note' }, voices.length ? 'Astuce iPad : Réglages → Accessibilité → Contenu énoncé → Voix → Français, pour télécharger une voix plus belle.' : 'Pas de voix française trouvée sur cet appareil.')),
+        h('div', { style: 'height:10px' }), h('button', { class: 'btn', onclick: () => speak('Bonjour ! Voilà une trousse, un crayon et une gomme.') }, '▶️ Écouter la voix'),
+        h('p', { class: 'note' }, S.set.hint === 'uk'
+          ? 'Найкращий жіночий голос: на iPad відкрийте Параметри → Універсальний доступ → Усний контент → Голоси → Французька → «Audrey» і завантажте версію «Premium» (або «Enhanced»). Потім перезапустіть застосунок: він сам вибере цей голос.'
+          : 'Die schönste Frauenstimme: am iPad Einstellungen → Bedienungshilfen → Gesprochene Inhalte → Stimmen → Französisch → „Audrey“ und die Version „Premium“ (oder „Erweitert“) laden. Danach die App neu öffnen: sie wählt die Stimme automatisch.')),
       h('div', { class: 'set' }, h('h3', null, '🎤 Micro'), h('p', { class: 'note' }, SR
         ? (S.set.hint === 'uk' ? 'Для кращого розпізнавання на iPad: Параметри → Загальні → Клавіатура → увімкнути «Диктування», і там же «Клавіатури» → додати «Французька (Франція)». Говорити близько до iPad, голосно й чітко, у тиші. Натиснути ⏹, коли слово сказане.'
           : 'Für bessere Erkennung auf dem iPad: Einstellungen → Allgemein → Tastatur → „Diktierfunktion“ aktivieren, und unter „Tastaturen“ → „Französisch (Frankreich)“ hinzufügen. Nah am iPad, laut und deutlich sprechen, ⏹ tippen, wenn das Wort gesagt ist.')

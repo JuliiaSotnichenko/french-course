@@ -71,10 +71,24 @@
     voices = speechSynthesis.getVoices().filter(v => /^fr/i.test(v.lang));
   }
   if ('speechSynthesis' in window) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+  // Best French female voice first. iPad/iPhone names: Audrey, Aurélie, Marie (fr-FR), Amélie (fr-CA), Thomas (male).
+  // "Premium"/"Enhanced" are the big downloaded voices and sound most natural.
+  function voiceScore(v) {
+    const n = v.name.toLowerCase(), lang = v.lang.replace('_', '-').toLowerCase();
+    let s = lang === 'fr-fr' ? 50 : /^fr-(ca|be|ch)/.test(lang) ? 20 : 10;
+    if (/premium/.test(n)) s += 40; else if (/enhanced|amélioré|natural|neural|siri/.test(n)) s += 30;
+    if (/audrey|aurélie|aurelie|marie|amélie|amelie|virginie|julie|céline|celine|chantal|hortense|denise|élise|eloise|google fran/.test(n)) s += 25;
+    if (/thomas|jacques|nicolas|daniel|henri|paul|rémy|remy|antoine|guillaume|jean|claude|mathieu/.test(n)) s -= 30;
+    if (/eddy|flo|reed|rocko|sandy|shelley|grandma|grandpa|bells|bubbles|jester|organ|trinoids|whisper|zarvox|bad news|good news|albert|boing|cellos|wobble|superstar|ralph|fred|kathy|junior/.test(n)) s -= 40;
+    if (/google/.test(n)) s += 10;
+    return s;
+  }
+  const rankVoices = list => list.slice().sort((a, b) => voiceScore(b) - voiceScore(a));
+  const isFemale = v => /audrey|aurélie|aurelie|marie|amélie|amelie|virginie|julie|céline|celine|chantal|hortense|denise|élise|eloise|google fran|flo|sandy|shelley|grandma/i.test(v.name);
   function pickVoice() {
+    if (!voices.length) loadVoices();
     if (S.settings.voice) { const v = voices.find(v => v.name === S.settings.voice); if (v) return v; }
-    return voices.find(v => v.lang === 'fr-FR' && /premium|enhanced|amélie|thomas|audrey/i.test(v.name))
-      || voices.find(v => v.lang === 'fr-FR') || voices[0] || null;
+    return rankVoices(voices)[0] || null;
   }
   function speak(text, opts) {
     opts = opts || {};
@@ -334,12 +348,12 @@
     const rateLabel = h('span', null, S.settings.rate.toFixed(2) + '×');
     const voiceSel = h('select', { onchange: e => { S.settings.voice = e.target.value; save(); speak('Bonjour ! Je suis votre voix française.'); } },
       h('option', { value: '' }, 'Automatic'),
-      voices.map(v => h('option', { value: v.name, selected: v.name === S.settings.voice ? 'selected' : false }, v.name + ' (' + v.lang + ')')));
+      rankVoices(voices).map(v => h('option', { value: v.name, selected: v.name === S.settings.voice ? 'selected' : false }, (isFemale(v) ? '👩 ' : '') + v.name + ' (' + v.lang + ')')));
     app.append(h('h1', null, 'Settings'),
       h('button', { class: 'review-strip profile-strip', onclick: renderProfile }, h('span', { class: 'review-count' }, '👤'), h('span', null, h('b', null, 'Mon profil'), h('br'), h('span', { class: 'muted small' }, hasProfile() ? introText().slice(0, 60) + '…' : 'Add your details to personalise lessons')), h('span', { class: 'chev' }, '›')),
       h('div', { class: 'card' },
         h('div', { class: 'setting' }, h('b', null, 'French voice'), voiceSel),
-        h('div', { class: 'muted small' }, voices.length ? 'Tip: on iPhone, add a better voice in Settings → Accessibility → Spoken Content → Voices → French (e.g. "Amélie" or "Thomas", Enhanced).' : 'No French voice found yet. On iPhone: Settings → Accessibility → Spoken Content → Voices → French.'),
+        h('div', { class: 'muted small' }, voices.length ? 'Best female voice: on iPhone open Settings → Accessibility → Spoken Content → Voices → French → "Audrey" and download "Premium" (or "Enhanced"). Reopen the app and it picks that voice automatically.' : 'No French voice found yet. On iPhone: Settings → Accessibility → Spoken Content → Voices → French.'),
         h('div', { class: 'setting' }, h('b', null, 'Speaking speed'), rateLabel),
         h('input', { type: 'range', min: '0.6', max: '1.2', step: '0.05', value: S.settings.rate,
           oninput: e => { S.settings.rate = +e.target.value; rateLabel.textContent = S.settings.rate.toFixed(2) + '×'; save(); },
