@@ -714,7 +714,7 @@ window.COURSE = [
       ['le créneau', 'the time slot', '🕒'],
     ],
     phrases: [
-      ['Allô, c\'est Yuliia.', 'Hello, it\'s Yuliia.'], ['Je peux parler à Mme Martin ?', 'Can I speak to Mrs Martin?'],
+      ['Allô, c\'est {name}.', 'Hello, it\'s {name}.'], ['Je peux parler à Mme Martin ?', 'Can I speak to Mrs Martin?'],
       ['Ne quittez pas.', 'Hold the line.'], ['Vous pouvez parler plus lentement ?', 'Can you speak more slowly?'],
       ['Je dois annuler mon rendez-vous.', 'I need to cancel my appointment.'],
     ],

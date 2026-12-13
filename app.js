@@ -781,7 +781,7 @@
       h('h1', { class: 'greet' }, 'Mon profil'),
       h('p', { class: 'muted greet-sub' }, 'Lessons use these details, so the dialogues and example answers are about you. Saved only on this phone.'),
       h('section', { class: 'block pform' },
-        field('Your name', input('name', { placeholder: 'e.g. Yuliia', autocomplete: 'given-name' })),
+        field('Your name', input('name', { placeholder: 'e.g. Marie', autocomplete: 'given-name' })),
         field('I am', seg('gender', [['f', 'une femme'], ['m', 'un homme']]), 'Needed for French endings: enchantée, ukrainienne…'),
         field('Age', input('age', { type: 'number', inputmode: 'numeric', min: 10, max: 99, placeholder: '—' })),
         field('Birthday', h('div', { class: 'two tight' }, select('bday', Array.from({ length: 31 }, (_, i) => [i + 1, String(i + 1)]), 'Day'), select('bmonth', MONTHS_EN.map((m, i) => [i, m]), 'Month'))),
