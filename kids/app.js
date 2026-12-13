@@ -1,0 +1,634 @@
+(function () {
+  'use strict';
+  const TOPICS = window.KIDS.topics, P = window.PICS;
+  const ALL = []; const BYID = {};
+  TOPICS.forEach(t => t.words.forEach(w => { w.topic = t.id; w.kind = t.kind; ALL.push(w); BYID[w.id] = w; }));
+  const NOUNS = ALL.filter(w => w.kind === 'noun');
+  const COLOURS = TOPICS.find(t => t.id === 'couleurs').words;
+  const PREPS = TOPICS.find(t => t.id === 'prepositions').words;
+
+  // ───────── saved progress (this device only) ─────────
+  const KEY = 'motsMagiques.v1';
+  const today = () => new Date().toISOString().slice(0, 10);
+  let S;
+  try { S = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { S = {}; }
+  S = Object.assign({ pts: {}, stickers: [], correct: 0, days: {}, streak: 0, last: '', set: {} }, S);
+  S.set = Object.assign({ hint: 'de', slow: false, sfx: true, name: '', voice: '' }, S.set);
+  const save = () => localStorage.setItem(KEY, JSON.stringify(S));
+  const DAY_GOAL = 20;
+  const todayCount = () => S.days[today()] || 0;
+
+  function award(id, n) {
+    S.pts[id] = Math.max(0, Math.min(12, (S.pts[id] || 0) + n));
+  }
+  function countCorrect() {
+    const d = today();
+    S.days[d] = (S.days[d] || 0) + 1;
+    if (S.last !== d) {
+      const y = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
+      S.streak = S.last === y ? S.streak + 1 : 1; S.last = d;
+    }
+    S.correct++;
+    save();
+    return S.correct % 10 === 0; // a new sticker every 10 good answers
+  }
+  const stars = id => { const p = S.pts[id] || 0; return p >= 9 ? 3 : p >= 5 ? 2 : p >= 2 ? 1 : 0; };
+  const starHtml = n => '★'.repeat(n) + `<span class="off">${'★'.repeat(3 - n)}</span>`;
+  function topicProgress(t) {
+    if (t.kind === 'frame') return Math.min(1, (S.pts.raconte || 0) / 40);
+    return t.words.reduce((a, w) => a + Math.min(S.pts[w.id] || 0, 9), 0) / (9 * t.words.length);
+  }
+
+  const STICKERS = '🦄🐶🐱🦊🐼🐨🐯🦁🐸🐵🐧🐢🐙🦋🐞🐝🦖🐳🦀🐬🦜🦩🐰🐹🦔🍓🍉🍒🍩🍦🧁🌈⭐🌻🌸🚀🎈🎀👑💎🪐🎠🏰🧜‍♀️🧚'.match(/\p{Extended_Pictographic}(‍\p{Extended_Pictographic}|️)*/gu);
+  function newSticker() {
+    const left = STICKERS.filter(s => !S.stickers.includes(s));
+    if (!left.length) return null;
+    const s = left[Math.floor(Math.random() * left.length)];
+    S.stickers.push(s); save(); return s;
+  }
+
+  // ───────── helpers ─────────
+  const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  // Weaker words come up more often.
+  function pickWeighted(list, n) {
+    const pool = list.slice(), out = [];
+    while (out.length < n && pool.length) {
+      const ws = pool.map(w => 1 / (1 + (S.pts[w.id] || 0)));
+      let r = Math.random() * ws.reduce((a, b) => a + b, 0), i = 0;
+      while (r > ws[i]) { r -= ws[i]; i++; }
+      out.push(pool.splice(Math.min(i, pool.length - 1), 1)[0]);
+    }
+    return out;
+  }
+  const indef = w => (w.g === 'f' ? 'une ' : 'un ') + w.fr;
+  const def = w => w.art === "l'" ? "l'" + w.fr : w.art + ' ' + w.fr;
+  const Def = w => { const s = def(w); return s[0].toUpperCase() + s.slice(1); };
+  const label = w => w.kind === 'noun' ? def(w) : w.fr;
+  const hintOf = o => S.set.hint === 'none' ? '' : (S.set.hint === 'uk' ? o.uk : o.de) || '';
+  const UI = {
+    learn: ['📖', 'Apprendre', 'Lernen', 'Вчити'],
+    listen: ['👂', 'Écoute et touche', 'Hören und tippen', 'Слухай і торкайся'],
+    read: ['👀', 'Lis et touche', 'Lesen und tippen', 'Читай і торкайся'],
+    article: ['🤔', 'Un ou une ?', 'Ein oder eine?', 'Un чи une?'],
+    letters: ['🔤', 'Les lettres', 'Buchstaben legen', 'Склади слово'],
+    type: ['⌨️', 'Dictée', 'Diktat', 'Диктант'],
+    trace: ['✍️', 'Écris avec le doigt', 'Mit dem Finger schreiben', 'Пиши пальчиком'],
+    speak: ['🎤', 'Dis le mot', 'Sag das Wort', 'Скажи слово'],
+    gap: ['🧩', 'Complète la phrase', 'Ergänze den Satz', 'Доповни речення'],
+    order: ['🚂', 'Range les mots', 'Ordne die Wörter', 'Склади речення'],
+    tell: ['🗣️', "Raconte l'image", 'Erzähle das Bild', 'Розкажи про картинку'],
+    daily: ['⭐', 'Jeu du jour', 'Spiel des Tages', 'Гра дня']
+  };
+  const uiSub = k => S.set.hint === 'none' ? '' : S.set.hint === 'uk' ? UI[k][3] : UI[k][2];
+  const GAMES = {
+    noun: ['learn', 'listen', 'read', 'article', 'letters', 'type', 'trace', 'speak'],
+    color: ['learn', 'listen', 'read', 'letters', 'type', 'trace', 'speak'],
+    prep: ['learn', 'listen', 'read', 'letters', 'type', 'trace', 'speak'],
+    verb: ['learn', 'listen', 'read', 'letters', 'type', 'trace', 'speak'],
+    frame: ['learn', 'gap', 'order', 'tell']
+  };
+
+  function picHtml(w, colour) {
+    if (!w) return '';
+    if (w.kind === 'color') return P.blob(w.hex);
+    if (w.kind === 'prep') return P.prep(w.id);
+    const p = w.pic || w.icon || '';
+    if (p.startsWith('svg:')) return P.svg(p.slice(4), colour);
+    return `<span>${p}</span>`;
+  }
+
+  // ───────── sound ─────────
+  let voices = [];
+  const loadVoices = () => { if ('speechSynthesis' in window) voices = speechSynthesis.getVoices().filter(v => /^fr/i.test(v.lang)); };
+  if ('speechSynthesis' in window) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+  function pickVoice() {
+    if (S.set.voice) { const v = voices.find(v => v.name === S.set.voice); if (v) return v; }
+    return voices.find(v => v.lang === 'fr-FR' && /amélie|audrey|marie|aurélie|premium|enhanced/i.test(v.name))
+      || voices.find(v => v.lang === 'fr-FR') || voices[0] || null;
+  }
+  function speak(text, slow) {
+    return new Promise(res => {
+      if (!('speechSynthesis' in window) || !text) return res();
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text.replace(/…/g, '').replace(/\(e\)|\(s\)|\(nt\)/g, '').replace(/ \/ /g, ', '));
+      u.lang = 'fr-FR'; const v = pickVoice(); if (v) u.voice = v;
+      u.rate = slow ? 0.55 : (S.set.slow ? 0.72 : 0.88); u.pitch = 1.05;
+      u.onend = u.onerror = () => res();
+      speechSynthesis.speak(u);
+      setTimeout(res, 6000);
+    });
+  }
+  let actx;
+  function tone(notes) {
+    if (!S.set.sfx) return;
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      let t = actx.currentTime;
+      notes.forEach(([f, d, type]) => {
+        const o = actx.createOscillator(), g = actx.createGain();
+        o.type = type || 'triangle'; o.frequency.value = f; o.connect(g); g.connect(actx.destination);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+        o.start(t); o.stop(t + d + 0.02); t += d * 0.8;
+      });
+    } catch (e) { /* no sound */ }
+  }
+  const ding = () => tone([[784, .12], [1047, .22]]);
+  const buzz = () => tone([[220, .18, 'sawtooth'], [180, .22, 'sawtooth']]);
+  const fanfare = () => tone([[523, .14], [659, .14], [784, .14], [1047, .35]]);
+
+  // ───────── confetti + WOW ─────────
+  const cv = document.getElementById('confetti'), cx = cv.getContext('2d');
+  let parts = [], raf = null;
+  function confetti(n) {
+    cv.width = innerWidth * devicePixelRatio; cv.height = innerHeight * devicePixelRatio;
+    const cols = ['#ff8a1f', '#ffd21f', '#2f62c8', '#2f9e44', '#e8262b', '#f472b6', '#7b4fd6'];
+    for (let i = 0; i < (n || 120); i++) parts.push({
+      x: cv.width / 2 + (Math.random() - .5) * cv.width * .3, y: cv.height * .45,
+      vx: (Math.random() - .5) * 26 * devicePixelRatio, vy: (-Math.random() * 22 - 8) * devicePixelRatio,
+      s: (6 + Math.random() * 8) * devicePixelRatio, r: Math.random() * 6, vr: (Math.random() - .5) * .4, c: pick(cols), life: 0
+    });
+    if (!raf) raf = requestAnimationFrame(stepConfetti);
+  }
+  function stepConfetti() {
+    cx.clearRect(0, 0, cv.width, cv.height);
+    parts.forEach(p => {
+      p.vy += .7 * devicePixelRatio; p.vx *= .985; p.x += p.vx; p.y += p.vy; p.r += p.vr; p.life++;
+      cx.save(); cx.translate(p.x, p.y); cx.rotate(p.r); cx.fillStyle = p.c; cx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); cx.restore();
+    });
+    parts = parts.filter(p => p.y < cv.height + 40 && p.life < 240);
+    raf = parts.length ? requestAnimationFrame(stepConfetti) : (cx.clearRect(0, 0, cv.width, cv.height), null);
+  }
+  function wow(text) {
+    const d = h('div', { class: 'wow' }, h('span', null, text));
+    document.body.append(d); setTimeout(() => d.remove(), 1200);
+  }
+  const PRAISE = ['Bravo !', 'Super !', 'Génial !', 'Très bien !', 'Excellent !', 'Parfait !', 'Youpi !'];
+  const WOWS = ['WOW !', 'SUPER !', 'GÉNIAL !', 'BRAVO !', 'TOP !'];
+
+  // ───────── DOM ─────────
+  const app = document.getElementById('app');
+  function h(tag, attrs, ...kids) {
+    const el = document.createElement(tag);
+    for (const k in (attrs || {})) {
+      const v = attrs[k];
+      if (k === 'class') el.className = v;
+      else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+      else if (k === 'html') el.innerHTML = v;
+      else if (v !== false && v != null) el.setAttribute(k, v);
+    }
+    kids.flat().forEach(c => { if (c != null && c !== false) el.append(c.nodeType ? c : document.createTextNode(c)); });
+    return el;
+  }
+  const picEl = (w, cls, colour) => h('div', { class: 'pic ' + (cls || ''), html: picHtml(w, colour) });
+  const hintEl = o => { const t = hintOf(o); return t ? h('div', { class: 'hint' + (S.set.hint === 'uk' ? ' uk' : '') }, t) : null; };
+  const sayBtn = (text, slow) => h('button', { class: 'say' + (slow ? ' slow' : ''), 'aria-label': 'Écouter', onclick: () => speak(text, slow) }, slow ? '🐢' : '🔊');
+  function render(...nodes) { app.replaceChildren(...nodes); window.scrollTo(0, 0); }
+  function topBar(title, back, extra) {
+    return h('div', { class: 'top' }, h('button', { class: 'back', onclick: back, 'aria-label': 'Retour' }, '⬅️'), h('h1', null, title), extra || null);
+  }
+
+  // ───────── screens ─────────
+  function home() {
+    if (game) game = null;
+    window.speechSynthesis && speechSynthesis.cancel();
+    const p = Math.min(100, Math.round(100 * todayCount() / DAY_GOAL));
+    const name = S.set.name ? ', ' + S.set.name : '';
+    render(
+      h('div', { class: 'hello' }, h('div', { class: 'logo' }, '🦊'),
+        h('div', null, h('h1', null, 'Coucou' + name + ' !'), h('div', { class: 'sub' }, S.streak > 1 && S.last >= new Date(Date.now() - 864e5).toISOString().slice(0, 10) ? `🔥 ${S.streak} jours de suite` : 'On joue en français ?'))),
+      h('button', { class: 'daily', onclick: () => startGame('daily', null) },
+        h('div', { class: 'ring', style: `--p:${p}` }, h('span', null, p >= 100 ? '🏆' : '⭐')),
+        h('div', null, h('div', { class: 'big' }, 'Jeu du jour'), h('div', { class: 'sub' }, uiSub('daily') ? uiSub('daily') + ' · ' : '', `${Math.min(todayCount(), DAY_GOAL)} / ${DAY_GOAL} ✓`))),
+      h('div', { class: 'grid' }, TOPICS.map(t => h('button', { class: 'tile', onclick: () => topic(t.id) },
+        h('div', { class: 'ic', html: picHtml({ pic: t.icon, kind: 'x' }) }),
+        h('div', { style: 'flex:1' }, h('h3', null, t.fr), hintOf(t) ? h('div', { class: 'sub' }, hintOf(t)) : null,
+          h('div', { class: 'bar' }, h('i', { style: `width:${Math.round(100 * topicProgress(t))}%` })))))),
+      h('div', { class: 'row' },
+        h('button', { class: 'btn', onclick: stickers }, `🌟 Mes autocollants (${S.stickers.length})`),
+        h('button', { class: 'btn', onclick: settings }, '⚙️ Réglages'))
+    );
+  }
+
+  function topic(id) {
+    const t = TOPICS.find(x => x.id === id);
+    const kids = [topBar(t.fr, home, hintOf(t) ? h('div', { class: 'pill' }, hintOf(t)) : null),
+      h('div', { class: 'games' }, GAMES[t.kind].map(g => h('button', { class: 'game', onclick: () => g === 'learn' ? learn(t) : startGame(g, t) },
+        h('span', { class: 'e' }, UI[g][0]), h('b', null, UI[g][1]), uiSub(g) ? h('span', { class: 'sub' }, uiSub(g)) : null)))];
+    if (t.kind !== 'frame') kids.push(h('div', { class: 'words' }, t.words.map(w => h('button', { class: 'wcard', onclick: () => speak(label(w)) },
+      picEl(w), h('b', null, label(w)), h('div', { class: 'stars', html: starHtml(stars(w.id)) })))));
+    render(...kids);
+  }
+
+  // Flash cards / the sentence list
+  function learn(t) {
+    if (t.kind === 'frame') {
+      render(topBar(t.fr, () => topic(t.id)),
+        h('div', { class: 'frow' }, t.words.map(w => h('div', { class: 'frame' },
+          h('div', { class: 't' }, h('b', null, w.fr), hintEl(w), h('div', { class: 'ex' }, '« ' + w.ex + ' »')),
+          sayBtn(w.ex)))));
+      return;
+    }
+    let i = 0;
+    const show = () => {
+      const w = t.words[i];
+      const lines = [h('div', { class: 'word' }, label(w), w.kind === 'noun' ? h('small', null, indef(w)) : w.kind === 'color' && w.fem !== w.fr ? h('small', null, 'une trousse ' + w.fem) : null)];
+      render(topBar(t.fr, () => topic(t.id), h('div', { class: 'pill' }, `${i + 1} / ${t.words.length}`)),
+        h('div', { class: 'stage' },
+          h('button', { class: 'pic bigpic', onclick: () => speak(label(w)), html: picHtml(w) }),
+          ...lines, hintEl(w),
+          w.ex ? h('div', { class: 'frame' }, h('div', { class: 't' }, h('div', { class: 'ex' }, w.ex)), sayBtn(w.ex)) : null,
+          h('div', { class: 'audio' }, sayBtn(label(w)), sayBtn(label(w), true)),
+          h('div', { class: 'row' },
+            h('button', { class: 'btn', disabled: i === 0 ? '' : null, onclick: () => { i--; show(); } }, '⬅️'),
+            i < t.words.length - 1 ? h('button', { class: 'btn or', onclick: () => { i++; show(); } }, 'Suivant ➡️')
+              : h('button', { class: 'btn gr', onclick: () => startGame('listen', t) }, 'On joue ! 🎮'))));
+      speak(w.kind === 'noun' ? def(w) + ', ' + indef(w) : label(w));
+    };
+    show();
+  }
+
+  function stickers() {
+    render(topBar('Mes autocollants', home, h('div', { class: 'pill' }, `${S.stickers.length} / ${STICKERS.length}`)),
+      h('p', { class: 'note' }, '10 bonnes réponses = 1 autocollant ! ' + (S.set.hint === 'uk' ? '(10 правильних відповідей = 1 наліпка)' : S.set.hint === 'de' ? '(10 richtige Antworten = 1 Sticker)' : '')),
+      h('div', { class: 'album' }, STICKERS.map(s => S.stickers.includes(s) ? h('div', null, s) : h('div', { class: 'lock' }, '?'))));
+  }
+
+  function settings() {
+    const seg = (key, opts) => h('div', { class: 'seg' }, opts.map(([v, txt]) => h('button', { class: S.set[key] === v ? 'on' : '', onclick: () => { S.set[key] = v; save(); settings(); } }, txt)));
+    const vs = h('select', { onchange: e => { S.set.voice = e.target.value; save(); speak('Bonjour ! On apprend le français.'); } },
+      h('option', { value: '' }, 'Automatique'), voices.map(v => h('option', { value: v.name, selected: S.set.voice === v.name ? '' : null }, `${v.name} (${v.lang})`)));
+    const nm = h('input', { type: 'text', value: S.set.name, placeholder: 'Ton prénom', maxlength: 20, oninput: e => { S.set.name = e.target.value.trim(); save(); } });
+    render(topBar('Réglages', home),
+      h('div', { class: 'set' }, h('h3', null, 'Traduction'), seg('hint', [['de', '🇩🇪 Deutsch'], ['uk', '🇺🇦 Українська'], ['none', '🇫🇷 Rien']])),
+      h('div', { class: 'set' }, h('h3', null, 'Voix'), seg('slow', [[false, '🐇 Normale'], [true, '🐢 Lente']]), h('div', { style: 'height:10px' }), vs,
+        h('p', { class: 'note' }, voices.length ? 'Astuce iPad : Réglages → Accessibilité → Contenu énoncé → Voix → Français, pour télécharger une voix plus belle.' : 'Pas de voix française trouvée sur cet appareil.')),
+      h('div', { class: 'set' }, h('h3', null, 'Sons'), seg('sfx', [[true, '🔔 Oui'], [false, '🔕 Non']])),
+      h('div', { class: 'set' }, h('h3', null, 'Prénom'), nm, h('p', { class: 'note' }, 'Reste seulement sur cet iPad.')),
+      h('div', { class: 'set' }, h('h3', null, 'Pour les parents'),
+        h('p', { class: 'note' }, `Bonnes réponses : ${S.correct}. Aujourd'hui : ${todayCount()}. Mots avec ★★★ : ${ALL.filter(w => stars(w.id) === 3).length} / ${ALL.length - 11}.`),
+        h('p', { class: 'note' }, 'À revoir : ' + (ALL.filter(w => w.kind !== 'frame' && (S.pts[w.id] || 0) < 2 && S.pts[w.id] !== undefined).map(label).join(', ') || '—')),
+        h('button', { class: 'btn', onclick: () => { if (confirm('Effacer tous les progrès ?')) { const set = S.set; S = { pts: {}, stickers: [], correct: 0, days: {}, streak: 0, last: '', set }; save(); home(); } } }, '🗑️ Recommencer à zéro')));
+  }
+
+  // ───────── games ─────────
+  let game = null;
+  const ROUNDS = 10;
+  function poolFor(t) { return t ? t.words : ALL.filter(w => w.kind !== 'frame'); }
+
+  function makeRound(type, t) {
+    if (type === 'gap' || type === 'order' || type === 'tell') return { type, s: makeSentence(type) };
+    let pool = poolFor(t);
+    if (type === 'article') pool = pool.filter(w => w.kind === 'noun');
+    const w = pickWeighted(pool, 1)[0];
+    return { type, w };
+  }
+  function startGame(type, t) {
+    const rounds = [];
+    if (type === 'daily') {
+      const mix = ['listen', 'read', 'listen', 'article', 'letters', 'read', 'gap', 'letters', 'order', 'listen'];
+      const pool = shuffle(pickWeighted(ALL.filter(w => w.kind !== 'frame'), 8));
+      mix.forEach(m => {
+        if (m === 'gap' || m === 'order') rounds.push({ type: m, s: makeSentence(m) });
+        else if (m === 'article') rounds.push({ type: m, w: pickWeighted(NOUNS, 1)[0] });
+        else rounds.push({ type: m, w: pool.pop() || pick(ALL.filter(w => w.kind !== 'frame')) });
+      });
+    } else {
+      const n = (type === 'trace' || type === 'tell') ? 6 : ROUNDS;
+      const seen = new Set();
+      for (let i = 0; i < n; i++) {
+        let r, k = 0;
+        do { r = makeRound(type, t); k++; } while (r.w && seen.has(r.w.id) && k < 12);
+        if (r.w) seen.add(r.w.id);
+        rounds.push(r);
+      }
+    }
+    game = { type, t, rounds, i: 0, good: 0, total: rounds.length, retried: new Set(), stickers: [] };
+    nextRound();
+  }
+  function quit() { window.speechSynthesis && speechSynthesis.cancel(); const g = game; game = null; g && g.t ? topic(g.t.id) : home(); }
+  function gameShell(...kids) {
+    const g = game;
+    render(h('div', { class: 'gtop' }, h('button', { class: 'back', onclick: quit, 'aria-label': 'Quitter' }, '✖️'),
+      h('div', { class: 'bar' }, h('i', { style: `width:${Math.round(100 * g.i / g.rounds.length)}%` })),
+      h('div', { class: 'pill' }, `⭐ ${g.good}`)),
+      h('div', { class: 'stage' }, ...kids));
+  }
+  function nextRound() {
+    const g = game; if (!g) return;
+    if (g.i >= g.rounds.length) return endGame();
+    const r = g.rounds[g.i];
+    ({ listen: rListen, read: rRead, article: rArticle, letters: rLetters, type: rType, trace: rTrace, speak: rSpeak, gap: rGap, order: rOrder, tell: rTell })[r.type](r);
+  }
+  // Called once per round. ok: true/false. pts: points for the word.
+  function finish(r, ok, pts, fbEl, sayAfter) {
+    const g = game; if (!g || r.done) return; r.done = true;
+    const id = r.w ? r.w.id : 'raconte';
+    if (ok) {
+      g.good++; award(id, pts || 1); ding();
+      if (countCorrect()) { const s = newSticker(); if (s) g.stickers.push(s); }
+      const streakWow = g.good % 3 === 0;
+      if (streakWow) { wow(pick(WOWS)); confetti(90); } else confetti(30);
+      if (fbEl) { fbEl.className = 'feedback ok'; fbEl.textContent = pick(PRAISE) + ' ⭐'; }
+    } else {
+      award(id, -1); save(); buzz();
+      if (fbEl) { fbEl.className = 'feedback no'; fbEl.textContent = 'Oups ! Regarde bien 👀'; }
+      // try the word again later in this game
+      if (r.w && !g.retried.has(r.w.id) && g.rounds.length < g.total + 4) { g.retried.add(r.w.id); g.rounds.push({ type: r.type, w: r.w, s: r.s }); }
+    }
+    const go = () => { g.i++; nextRound(); };
+    const btn = h('button', { class: 'btn or next', onclick: () => { clearTimeout(timer); go(); } }, 'Suivant ➡️');
+    fbEl && fbEl.after(btn);
+    let timer = null;
+    Promise.resolve(sayAfter ? speak(sayAfter) : null).then(() => { if (ok && r.type !== 'trace' && game === g) timer = setTimeout(() => { if (game === g && g.rounds[g.i] === r) go(); }, 900); });
+  }
+  function endGame() {
+    const g = game; const pct = g.good / g.rounds.length;
+    fanfare(); confetti(220); setTimeout(() => confetti(160), 600);
+    const medal = pct >= .9 ? '🏆' : pct >= .7 ? '🥇' : pct >= .5 ? '🥈' : '🌟';
+    const msg = pct >= .9 ? 'Incroyable !' : pct >= .7 ? 'Très bien !' : pct >= .5 ? 'Bien joué !' : 'Continue, tu progresses !';
+    wow(pct >= .7 ? 'WOW !' : 'BRAVO !');
+    render(h('div', { class: 'stage end' },
+      h('div', { class: 'medal' }, medal), h('h2', null, msg),
+      h('div', { class: 'q' }, `⭐ ${g.good} / ${g.rounds.length}`),
+      g.stickers.length ? h('div', null, h('div', { class: 'q' }, 'Nouvel autocollant !'), h('div', { class: 'newsticker' }, g.stickers.join(' '))) : null,
+      h('div', { class: 'row' },
+        h('button', { class: 'btn or', onclick: () => startGame(g.type, g.t) }, '🔁 Encore'),
+        h('button', { class: 'btn', onclick: () => { game = null; g.t ? topic(g.t.id) : home(); } }, '🏠 Fini'))));
+    speak(msg);
+    game = null;
+  }
+
+  function distractors(w, n) {
+    let pool = (TOPICS.find(t => t.id === w.topic).words).filter(x => x.id !== w.id);
+    if (pool.length < n) pool = pool.concat(ALL.filter(x => x.kind !== 'frame' && x.topic !== w.topic));
+    return shuffle(pool).slice(0, n);
+  }
+  function choiceGrid(r, items, render1, isPics, sayAfter) {
+    const fb = h('div', { class: 'feedback' });
+    const btns = items.map(x => h('button', { class: 'choice', onclick: () => {
+      if (r.done) return;
+      const ok = x.id === r.w.id;
+      btns.forEach((b, i) => { if (items[i].id === r.w.id) b.classList.add('ok'); else if (b !== btns[items.indexOf(x)]) b.classList.add('dim'); });
+      if (!ok) btns[items.indexOf(x)].classList.add('no');
+      finish(r, ok, 1, fb, sayAfter);
+    } }, render1(x)));
+    return [h('div', { class: 'choices' + (isPics ? ' pics' : '') }, btns), fb];
+  }
+  function rListen(r) {
+    const w = r.w, items = shuffle([w, ...distractors(w, 3)]);
+    gameShell(h('div', { class: 'q' }, '👂 Écoute et touche la bonne image'),
+      h('div', { class: 'audio' }, sayBtn(label(w)), sayBtn(label(w), true)),
+      ...choiceGrid(r, items, x => picEl(x), true, label(w)));
+    setTimeout(() => speak(label(w)), 250);
+  }
+  function rRead(r) {
+    const w = r.w, items = shuffle([w, ...distractors(w, 3)]);
+    gameShell(h('div', { class: 'q' }, '👀 Lis et touche la bonne image'),
+      h('div', { class: 'word' }, label(w)),
+      ...choiceGrid(r, items, x => picEl(x), true, label(w)));
+  }
+  function rArticle(r) {
+    const w = r.w, fb = h('div', { class: 'feedback' });
+    const opts = ['un', 'une'];
+    const btns = opts.map(a => h('button', { class: 'choice', onclick: () => {
+      if (r.done) return;
+      const ok = (a === 'une') === (w.g === 'f');
+      btns.forEach((b, i) => b.classList.add((opts[i] === 'une') === (w.g === 'f') ? 'ok' : (opts[i] === a ? 'no' : 'dim')));
+      finish(r, ok, 1, fb, indef(w));
+    } }, a + ' …'));
+    gameShell(h('div', { class: 'q' }, '🤔 un ou une ?'), picEl(w, 'bigpic'), h('div', { class: 'word' }, '… ' + w.fr), hintEl(w),
+      h('div', { class: 'choices' }, btns), fb);
+  }
+
+  // Spelling with letter tiles
+  const EXTRA = 'aeiouéèrstnlc';
+  function rLetters(r) {
+    const w = r.w, target = w.fr.toLowerCase();
+    const chars = [...target];
+    const isL = c => /\p{L}/u.test(c);
+    const need = chars.filter(isL);
+    const extra = shuffle([...EXTRA].filter(c => !need.includes(c))).slice(0, Math.min(3, Math.max(2, 9 - need.length)));
+    const tiles = shuffle([...need, ...extra]);
+    let pos = 0, miss = 0, missTotal = 0;
+    const fb = h('div', { class: 'feedback' });
+    const slotEls = chars.map(c => h('div', { class: 'slot' + (isL(c) ? '' : ' fixed') }, isL(c) ? '' : c));
+    const advance = () => { while (pos < chars.length && !isL(chars[pos])) pos++; slotEls.forEach((s, i) => s.classList.toggle('cur', i === pos)); };
+    const tileEls = tiles.map(c => h('button', { class: 'ltile', onclick: e => {
+      if (r.done) return;
+      const el = e.currentTarget;
+      if (c === chars[pos]) {
+        slotEls[pos].textContent = c; el.classList.add('used'); pos++; miss = 0; tone([[660 + pos * 40, .08]]);
+        tileEls.forEach(t => t.classList.remove('help'));
+        advance();
+        if (pos >= chars.length) finish(r, missTotal <= 1, 2, fb, label(w));
+      } else {
+        miss++; missTotal++; el.classList.remove('no'); void el.offsetWidth; el.classList.add('no'); buzz();
+        if (miss >= 2) { const t = tileEls.find((t, i) => tiles[i] === chars[pos] && !t.classList.contains('used')); t && t.classList.add('help'); }
+      }
+    } }, c));
+    const art = w.kind === 'noun' ? h('span', { class: 'art' }, w.art === "l'" ? "l'" : w.art) : null;
+    gameShell(h('div', { class: 'q' }, '🔤 Écris le mot avec les lettres'),
+      picEl(w, 'bigpic'), h('div', { class: 'audio' }, sayBtn(label(w)), sayBtn(label(w), true)), hintEl(w),
+      h('div', { class: 'slots' }, art, slotEls), h('div', { class: 'tiles' }, tileEls), fb);
+    advance();
+    setTimeout(() => speak(label(w)), 250);
+  }
+
+  // Dictation with the keyboard
+  const plain = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '');
+  function rType(r) {
+    const w = r.w, fb = h('div', { class: 'feedback' });
+    const inp = h('input', { class: 'typein', type: 'text', autocomplete: 'off', autocorrect: 'off', autocapitalize: 'off', spellcheck: 'false', lang: 'fr', enterkeyhint: 'done' });
+    const check = () => {
+      if (r.done) return;
+      let v = inp.value.trim().toLowerCase().replace(/’/g, "'").replace(/\s+/g, ' ');
+      if (w.kind === 'noun') v = v.replace(/^(le|la|un|une)\s+/, '').replace(/^l'\s*/, '');
+      if (!v) return inp.focus();
+      const t = w.fr.toLowerCase(); inp.blur();
+      if (v === t) finish(r, true, 2, fb, label(w));
+      else if (plain(v) === plain(t)) { finish(r, true, 1, fb, label(w)); fb.textContent = 'Presque parfait ! Regarde les accents : ' + w.fr; }
+      else { finish(r, false, 0, fb, label(w)); fb.after(h('div', { class: 'answer' }, label(w))); }
+    };
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') check(); });
+    const accents = h('div', { class: 'accents' }, [...'éèêàâçôîûù'].map(c => h('button', { onmousedown: e => e.preventDefault(), onclick: () => { const s = inp.selectionStart ?? inp.value.length; inp.value = inp.value.slice(0, s) + c + inp.value.slice(inp.selectionEnd ?? s); inp.focus(); inp.setSelectionRange(s + 1, s + 1); } }, c)));
+    gameShell(h('div', { class: 'q' }, '⌨️ Écoute et écris le mot'),
+      h('div', { class: 'audio' }, sayBtn(label(w)), sayBtn(label(w), true)), picEl(w, 'bigpic'),
+      w.kind === 'noun' ? h('div', { class: 'q' }, (w.art === "l'" ? "l'" : w.art) + ' …') : null,
+      inp, accents, h('button', { class: 'btn gr', onclick: check }, '✔️ Vérifier'), fb);
+    setTimeout(() => speak(label(w)), 250);
+  }
+
+  // Tracing with a finger or Apple Pencil
+  function rTrace(r) {
+    const w = r.w, text = label(w), fb = h('div', { class: 'feedback' });
+    const box = h('div', { class: 'trace' }), guide = h('canvas'), ink = h('canvas');
+    box.append(guide, ink);
+    gameShell(h('div', { class: 'q' }, '✍️ Repasse sur le mot'), h('div', { class: 'audio' }, picEl(w, 'small'), sayBtn(text)), box,
+      h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => clear() }, '🧽 Effacer'),
+        h('button', { class: 'btn gr', onclick: () => { if (!drew) return; finish(r, true, 1, fb, text); } }, "✔️ J'ai fini")), fb);
+    const dpr = devicePixelRatio || 1; let drew = false;
+    const W = box.clientWidth, H = box.clientHeight;
+    [guide, ink].forEach(c => { c.width = W * dpr; c.height = H * dpr; c.getContext('2d').scale(dpr, dpr); });
+    const g = guide.getContext('2d');
+    let fs = 140; g.font = `800 ${fs}px ui-rounded, "SF Pro Rounded", system-ui, sans-serif`;
+    while (g.measureText(text).width > W - 40 && fs > 40) { fs -= 6; g.font = `800 ${fs}px ui-rounded, "SF Pro Rounded", system-ui, sans-serif`; }
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = '#ffe9d4'; g.fillText(text, W / 2, H / 2);
+    g.setLineDash([6, 8]); g.lineWidth = 2.5; g.strokeStyle = '#f0a35e'; g.strokeText(text, W / 2, H / 2);
+    const c = ink.getContext('2d'); c.lineCap = c.lineJoin = 'round'; c.strokeStyle = '#2f62c8';
+    let down = false, last = null;
+    const pt = e => { const b = ink.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top, e.pressure || .5]; };
+    ink.addEventListener('pointerdown', e => { down = true; last = pt(e); ink.setPointerCapture(e.pointerId); });
+    ink.addEventListener('pointermove', e => {
+      if (!down) return; const p = pt(e);
+      c.lineWidth = e.pointerType === 'pen' ? 4 + p[2] * 8 : 9;
+      c.beginPath(); c.moveTo(last[0], last[1]); c.lineTo(p[0], p[1]); c.stroke(); last = p; drew = true;
+    });
+    const up = () => { down = false; }; ink.addEventListener('pointerup', up); ink.addEventListener('pointercancel', up);
+    function clear() { c.clearRect(0, 0, W, H); drew = false; }
+    setTimeout(() => speak(text), 250);
+  }
+
+  // Speaking (speech recognition, with a fallback)
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  function listen(onLive) {
+    return new Promise((resolve, reject) => {
+      if (!SR) return reject(new Error('unsupported'));
+      const rec = new SR(); rec.lang = 'fr-FR'; rec.interimResults = true; rec.maxAlternatives = 5; rec.continuous = false;
+      const heard = new Set(); let latest = '', err = null;
+      rec.onresult = e => {
+        let txt = '';
+        for (let i = 0; i < e.results.length; i++) { txt += e.results[i][0].transcript + ' '; if (e.results[i].isFinal) Array.from(e.results[i]).forEach(a => heard.add(a.transcript)); }
+        latest = txt.trim(); onLive && onLive(latest);
+      };
+      rec.onerror = e => { err = e.error || 'error'; };
+      rec.onend = () => { if (latest) heard.add(latest); heard.size ? resolve([...heard]) : reject(new Error(err || 'no-speech')); };
+      try { rec.start(); } catch (e) { reject(e); }
+      setTimeout(() => { try { rec.stop(); } catch (e) { /* */ } }, 7000);
+    });
+  }
+  const normW = s => plain(s.toLowerCase()).replace(/[’']/g, ' ').replace(/[^a-z ]/g, ' ').split(/\s+/).filter(Boolean);
+  function lev(a, b) {
+    const m = a.length, n = b.length; if (!m) return n; if (!n) return m;
+    let prev = Array.from({ length: n + 1 }, (_, j) => j);
+    for (let i = 1; i <= m; i++) { const cur = [i]; for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = cur; }
+    return prev[n];
+  }
+  const heardWord = (word, alts) => alts.some(a => { const ws = normW(a), t = normW(word).join(''); return ws.some(x => x === t || (t.length > 3 && lev(x, t) / t.length <= .34)) || lev(ws.join(''), t) / Math.max(t.length, 1) <= .25; });
+  function micUI(r, onHeard, fallbackLabel) {
+    const fb = h('div', { class: 'feedback' }), heard = h('div', { class: 'heard' });
+    const mic = h('button', { class: 'mic', 'aria-label': 'Parler' }, '🎤');
+    if (!SR) {
+      return [h('p', { class: 'note' }, 'Dis-le à voix haute, puis touche le bouton.'), h('button', { class: 'btn gr', onclick: () => finish(r, true, 1, fb) }, fallbackLabel), fb];
+    }
+    let on = false, tries = 0;
+    mic.onclick = () => {
+      if (r.done) return;
+      if (on) { try { speechSynthesis.cancel(); } catch (e) { /* */ } return; }
+      on = true; mic.classList.add('on'); heard.textContent = '…';
+      listen(t => { heard.textContent = t; }).then(alts => {
+        on = false; mic.classList.remove('on'); tries++;
+        if (onHeard(alts)) finish(r, true, 2, fb);
+        else if (tries >= 3) { finish(r, true, 1, fb); fb.textContent = 'Pas grave, bien essayé ! 👍'; }
+        else { fb.className = 'feedback no'; fb.textContent = 'Encore une fois ! 🎤'; }
+      }).catch(() => { on = false; mic.classList.remove('on'); heard.textContent = ''; fb.className = 'feedback'; fb.textContent = 'Touche 🎤 et parle 🙂'; });
+    };
+    return [mic, heard, fb, h('button', { class: 'btn', onclick: () => finish(r, true, 1, fb) }, fallbackLabel)];
+  }
+  function rSpeak(r) {
+    const w = r.w;
+    gameShell(h('div', { class: 'q' }, '🎤 Dis le mot en français'), picEl(w, 'bigpic'), hintEl(w),
+      h('div', { class: 'audio' }, sayBtn(label(w)), sayBtn(label(w), true)),
+      ...micUI(r, alts => heardWord(w.fr, alts), "✔️ Je l'ai dit"));
+  }
+
+  // ───────── sentences (« Raconte l'image ») ─────────
+  const COLOURABLE = NOUNS.filter(w => P.colourable.includes((w.pic || '').replace('svg:', '')));
+  const NUM = ['une', 'deux', 'trois'];
+  function makeSentence(mode) {
+    const kinds = mode === 'tell' ? ['lr', 'tb'] : ['voila', 'ilya', 'couleur', 'lr', 'tb', 'people', 'prep', 'couleur', 'lr'];
+    const k = pick(kinds);
+    const two = shuffle(NOUNS.filter(w => w.id !== 'fille' && w.id !== 'garcon')).slice(0, 3);
+    if (k === 'voila') {
+      const w = two[0]; const wrong = (w.g === 'f' ? 'un ' : 'une ') + w.fr;
+      return { scene: { layout: 'single', items: [{ w }] }, before: 'Voilà', answer: indef(w), after: '.', options: [indef(w), wrong, indef(two[1])], w };
+    }
+    if (k === 'ilya') {
+      return { scene: { layout: 'lr', items: [{ w: two[0] }, { w: two[1] }] }, before: 'Il y a', answer: indef(two[0]), after: "sur l'image.", options: [indef(two[0]), indef(two[2])], w: two[0], alt: [indef(two[1])] };
+    }
+    if (k === 'couleur') {
+      const w = pick(COLOURABLE), cols = shuffle(COLOURS).slice(0, 3), c = cols[0];
+      const adj = x => w.g === 'f' ? x.fem : x.fr;
+      return { scene: { layout: 'single', items: [{ w, colour: c.hex }] }, before: Def(w) + ' est', answer: adj(c), after: '.', options: cols.map(adj), w };
+    }
+    if (k === 'lr') {
+      const side = pick(['gauche', 'droite']), w = side === 'gauche' ? two[0] : two[1], other = side === 'gauche' ? two[1] : two[0];
+      return { scene: { layout: 'lr', items: [{ w: two[0] }, { w: two[1] }] }, before: `À ${side} se trouve`, answer: indef(w), after: '.', options: [indef(w), indef(other), indef(two[2])], w, others: two.slice(0, 2) };
+    }
+    if (k === 'tb') {
+      const side = pick(['haut', 'bas']), w = side === 'haut' ? two[0] : two[1], other = side === 'haut' ? two[1] : two[0];
+      return { scene: { layout: 'tb', items: [{ w: two[0] }, { w: two[1] }] }, before: `En ${side} je vois`, answer: indef(w), after: '.', options: [indef(w), indef(other), indef(two[2])], w, others: two.slice(0, 2) };
+    }
+    if (k === 'people') {
+      const n = 1 + Math.floor(Math.random() * 3);
+      const ppl = shuffle([BYID.fille, BYID.garcon, BYID.enseignante, BYID.enseignant, BYID.fille, BYID.garcon]).slice(0, n);
+      return { scene: { layout: 'people', items: ppl.map(w => ({ w })) }, before: 'Je vois', answer: NUM[n - 1], after: n > 1 ? "personnes sur l'image." : "personne sur l'image.", options: NUM.slice() };
+    }
+    const pr = pick(PREPS);
+    return { scene: { layout: 'prep', items: [{ w: pr }] }, before: 'Le caméléon est', answer: pr.fr, after: 'la boîte.', options: [pr.fr, ...shuffle(PREPS.filter(x => x !== pr)).slice(0, 2).map(x => x.fr)] };
+  }
+  const full = s => `${s.before} ${s.answer}${s.after === '.' ? '.' : ' ' + s.after}`;
+  function sceneEl(sc) {
+    return h('div', { class: 'scene ' + sc.layout }, sc.items.map(it => picEl(it.w, '', it.colour)));
+  }
+  function rGap(r) {
+    const s = r.s, fb = h('div', { class: 'feedback' });
+    const gap = h('span', { class: 'gap' }, '   ');
+    const opts = shuffle(s.options);
+    const btns = opts.map(o => h('button', { class: 'choice', onclick: () => {
+      if (r.done) return;
+      const ok = o === s.answer || (s.alt || []).includes(o);
+      gap.textContent = ok ? o : s.answer;
+      btns.forEach((b, i) => b.classList.add(opts[i] === s.answer ? 'ok' : opts[i] === o ? 'no' : 'dim'));
+      finish(r, ok, 1, fb, ok ? `${s.before} ${o}${s.after === '.' ? '.' : ' ' + s.after}` : full(s));
+      if (ok) award('raconte', 1);
+    } }, o));
+    gameShell(h('div', { class: 'q' }, "🧩 Regarde l'image et complète"), sceneEl(s.scene),
+      h('div', { class: 'sentence' }, s.before + ' ', gap, s.after === '.' ? '.' : ' ' + s.after),
+      h('div', { class: 'choices' + (btns.length === 3 ? ' c3' : '') }, btns), fb);
+  }
+  function rOrder(r) {
+    const s = r.s, text = full(s), words = text.split(' ');
+    let pos = 0, miss = 0, mistakes = 0;
+    const fb = h('div', { class: 'feedback' }), built = h('div', { class: 'built' });
+    const order = shuffle(words.map((w, i) => ({ w, i })));
+    const tiles = order.map(o => h('button', { class: 'ltile wtile', onclick: e => {
+      if (r.done) return;
+      const el = e.currentTarget;
+      if (o.w === words[pos]) {
+        built.append(h('span', null, o.w)); el.classList.add('used'); pos++; miss = 0; tone([[600 + pos * 50, .08]]);
+        tiles.forEach(t => t.classList.remove('help'));
+        if (pos >= words.length) { finish(r, mistakes <= 2, 1, fb, text); if (mistakes <= 2) award('raconte', 1); }
+      } else {
+        miss++; mistakes++; el.classList.remove('no'); void el.offsetWidth; el.classList.add('no'); buzz();
+        if (miss >= 2) { const t = tiles.find((t, j) => order[j].w === words[pos] && !t.classList.contains('used')); t && t.classList.add('help'); }
+      }
+    } }, o.w));
+    gameShell(h('div', { class: 'q' }, '🚂 Range les mots dans le bon ordre'), sceneEl(s.scene),
+      h('div', { class: 'audio' }, sayBtn(text), sayBtn(text, true)), built, h('div', { class: 'tiles' }, tiles), fb);
+  }
+  function rTell(r) {
+    const s = r.s, model = full(s);
+    const [a, b] = s.scene.items.map(x => x.w);
+    const frames = s.scene.layout === 'lr' ? ["Il y a … sur l'image.", 'À gauche se trouve …', 'À droite se trouve …'] : ["Sur l'image il y a …", 'En haut je vois …', 'En bas je vois …'];
+    gameShell(h('div', { class: 'q' }, "🗣️ Raconte l'image !"), sceneEl(s.scene),
+      h('div', { class: 'chips' }, frames.map(f => h('button', { onclick: () => speak(f) }, f))),
+      h('div', { class: 'row', style: 'justify-content:center;margin:0' }, h('button', { class: 'btn bl', onclick: () => speak(model) }, '💡 Exemple')),
+      ...micUI(r, alts => { const ok = heardWord(a.fr, alts) || heardWord(b.fr, alts); if (ok) award('raconte', 2); return ok; }, "✔️ J'ai raconté"));
+  }
+
+  // ───────── start ─────────
+  home();
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+})();
