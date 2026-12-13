@@ -254,3 +254,5 @@ select, .name-input { font: inherit; padding: 8px 10px; border-radius: 10px; bor
 .chips button.on { background: var(--orange-soft); border-color: var(--orange); color: var(--orange-deep); }
 .intro-fr { font-size: 19px; line-height: 1.55; color: var(--blue); font-weight: 600; }
 @media (prefers-color-scheme: dark) { .intro-fr { color: #fff; } .chips button.on { color: #ffb37a; } }
+.lvl-pro .line-badge, .metro.lvl-pro { --c: #0e8f84; }
+.line-badge { font-size: 18px; }

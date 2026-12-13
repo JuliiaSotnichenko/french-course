@@ -41,15 +41,16 @@
   const isDone = key => !!S.done[key];
   const nextLesson = () => allLessons.find(l => !isDone(l.key)) || null;
 
+  function fill(t) { if (t.indexOf('{') < 0) return t; try { const v = profileValues(); return t.replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m)); } catch (e) { return t; } }
   function allCards() {
     const cards = {};
     COURSE.forEach(u => {
       u.words.forEach((w, i) => cards[u.id + ':w' + i] = { id: u.id + ':w' + i, fr: w[0], en: w[1], emoji: w[2], unit: u });
-      u.phrases.forEach((p, i) => cards[u.id + ':p' + i] = { id: u.id + ':p' + i, fr: p[0], en: p[1], emoji: '💬', unit: u });
+      u.phrases.forEach((p, i) => cards[u.id + ':p' + i] = { id: u.id + ':p' + i, fr: fill(p[0]), en: fill(p[1]), emoji: '💬', unit: u });
     });
     return cards;
   }
-  const CARDS = allCards();
+  let CARDS = allCards();
   function dueCards(limit) {
     const t = today();
     return Object.entries(S.srs).filter(([, v]) => v.due <= t).sort((a, b) => a[1].due < b[1].due ? -1 : 1)
@@ -210,6 +211,7 @@
   let tab = 'today';
   function go(t) {
     tab = t;
+    CARDS = allCards();
     document.body.classList.remove('in-lesson');
     document.querySelectorAll('.tabbar button').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
     ({ today: renderToday, course: renderCourse, words: renderWords, settings: renderSettings })[t]();
@@ -257,7 +259,7 @@
           h('div', { class: 'muted small' }, ['Learn and say 10 new words', 'Hear a real conversation, then play a part', 'Read a short text and answer out loud'][nl.li]),
           h('button', { class: 'btn orange block', onclick: () => startLesson(nl) }, mins >= goal ? 'Keep going' : mins > 0 ? 'Continue' : 'Start lesson'))));
     } else {
-      app.append(h('div', { class: 'today-panel' }, ring(mins, goal), h('div', { class: 'today-info' }, h('div', { class: 'lesson-kind' }, 'All 78 lessons done 🏆'), h('button', { class: 'btn orange block', onclick: () => startReview() }, 'Review words'))));
+      app.append(h('div', { class: 'today-panel' }, ring(mins, goal), h('div', { class: 'today-info' }, h('div', { class: 'lesson-kind' }, 'All ' + allLessons.length + ' lessons done 🏆'), h('button', { class: 'btn orange block', onclick: () => startReview() }, 'Review words'))));
     }
 
     if (due > 0) app.append(h('button', { class: 'review-strip', onclick: () => startReview() },
@@ -282,7 +284,7 @@
     app.innerHTML = '';
     app.append(h('h1', { class: 'greet' }, 'Your line'), h('p', { class: 'muted greet-sub' }, 'Every unit is a stop with three short lessons. Tap any lesson to do it or do it again.'));
     const nl = nextLesson();
-    const levels = { A1: 'Beginner: everyday survival', A2: 'Elementary: past and plans', B1: 'Intermediate: opinions and stories' };
+    const levels = { A1: 'Beginner: everyday survival', A2: 'Elementary: past and plans', Pro: 'Work: French for your job', B1: 'Intermediate: opinions and stories' };
     let level = '', line = null;
     COURSE.forEach((u, ui) => {
       if (u.level !== level) {
@@ -680,6 +682,7 @@
     us: ['États-Unis', 'des États-Unis', 'aux États-Unis', 'américain', 'américaine', 'the USA'],
   };
   const JOBS = {
+    crm: ['spécialiste CRM', 'spécialiste CRM', 'a CRM specialist'], po: ['Product Owner', 'Product Owner', 'a Product Owner'],
     dev: ['développeur', 'développeuse', 'a software developer'], eng: ['ingénieur', 'ingénieure', 'an engineer'],
     cons: ['consultant', 'consultante', 'a consultant'], pm: ['chef de projet', 'cheffe de projet', 'a project manager'],
     anal: ['analyste', 'analyste', 'an analyst'], design: ['designer', 'designer', 'a designer'],
@@ -699,12 +702,14 @@
     series: ['regarder des séries', 'TV series'], musique: ['écouter de la musique', 'music'],
     jeux: ['jouer aux jeux vidéo', 'video games'], amis: ['voir mes amis', 'seeing friends'],
   };
+  const LANGS = { uk: 'ukrainien', en: 'anglais', ru: 'russe', fr: 'français', de: 'allemand', lb: 'luxembourgeois', pl: 'polonais', es: 'espagnol', it: 'italien', pt: 'portugais', ro: 'roumain' };
+  const LANGS_EN = { uk: 'Ukrainian', en: 'English', ru: 'Russian', fr: 'French', de: 'German', lb: 'Luxembourgish', pl: 'Polish', es: 'Spanish', it: 'Italian', pt: 'Portuguese', ro: 'Romanian' };
   const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
   const MONTHS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   const words = n => numFr(n).split(' ').join('-').replace(/-et-/g, ' et ');
   function profileDefaults() {
     return { name: S.settings.name || '', gender: 'f', age: '', bday: '', bmonth: '', country: '', hometown: '', city: '',
-      home: 'apt', job: '', jobCustom: '', hobbies: [], brothers: 0, sisters: 0, kids: 0 };
+      home: 'apt', job: '', jobCustom: '', company: '', langs: [], hobbies: [], brothers: 0, sisters: 0, kids: 0 };
   }
   function P() { return Object.assign(profileDefaults(), S.profile || {}); }
   const hasProfile = () => !!(S.profile && S.profile.name);
@@ -728,6 +733,9 @@
       age: p.age ? 'J\'ai ' + words(+p.age) + ' ans.' : 'J\'ai trente ans.',
       birthday: p.bday && p.bmonth !== '' ? 'C\'est le ' + (+p.bday === 1 ? 'premier' : words(+p.bday)) + ' ' + MONTHS[+p.bmonth] + '.' : 'C\'est le douze mai.',
       home: p.home === 'house' ? 'une maison' : 'un appartement',
+      company: p.company || 'mon entreprise',
+      grewUp: p.hometown ? 'à ' + p.hometown + ', ' + (c ? c[2] : '') : (c ? c[2] : 'en Ukraine'),
+      langs: (() => { const l = (p.langs.length ? p.langs : ['uk', 'en', 'fr']).map(k => LANGS[k]).filter(Boolean); return l.length > 1 ? l.slice(0, -1).join(', ') + ' et ' + l[l.length - 1] : l[0]; })(),
       siblings, kids,
     };
   }
@@ -738,7 +746,7 @@
   function introText() {
     const v = profileValues(), p = P();
     const parts = ['Bonjour ! Je m\'appelle ' + v.name + '.', p.age ? v.age : '', 'Je viens ' + v.from + ' et j\'habite à ' + v.city + '.',
-      'Je suis ' + v.job + '.', p.hobbies.length ? 'J\'aime ' + p.hobbies.map(k => HOBBIES[k][0]).slice(0, 3).join(', ').replace(/, ([^,]*)$/, ' et $1') + '.' : '',
+      'Je suis ' + v.job + (p.company ? ' chez ' + p.company : '') + '.', p.langs.length ? 'Je parle ' + v.langs + '.' : '', p.hobbies.length ? 'J\'aime ' + p.hobbies.map(k => HOBBIES[k][0]).slice(0, 3).join(', ').replace(/, ([^,]*)$/, ' et $1') + '.' : '',
       'J\'apprends le français tous les jours !'];
     return parts.filter(Boolean).join(' ');
   }
@@ -760,6 +768,8 @@
     const nums = (k, max) => select(k, Array.from({ length: max + 1 }, (_, i) => [i, String(i)]));
     const chips = h('div', { class: 'chips' }, Object.entries(HOBBIES).map(([k, [fr, en]]) => h('button', { type: 'button', class: p.hobbies.includes(k) ? 'on' : '',
       onclick: e => { const i = p.hobbies.indexOf(k); if (i >= 0) p.hobbies.splice(i, 1); else p.hobbies.push(k); e.currentTarget.classList.toggle('on'); set('hobbies', p.hobbies); } }, fr, h('small', null, en))));
+    const langChips = h('div', { class: 'chips' }, Object.entries(LANGS).map(([k, fr]) => h('button', { type: 'button', class: p.langs.includes(k) ? 'on' : '',
+      onclick: e => { const i = p.langs.indexOf(k); if (i >= 0) p.langs.splice(i, 1); else p.langs.push(k); e.currentTarget.classList.toggle('on'); set('langs', p.langs); } }, fr, h('small', null, LANGS_EN[k]))));
     const introBox = h('div', { class: 'intro' });
     function preview() {
       const t = introText();
@@ -781,6 +791,8 @@
         field('I live in', seg('home', [['apt', 'un appartement'], ['house', 'une maison']])),
         field('My job', select('job', Object.entries(JOBS).map(([k, j]) => [k, j[2].replace(/^an? /, '')]), 'Choose a job')),
         field('Or type it in French', input('jobCustom', { placeholder: 'e.g. architecte' }), 'Leave empty to use the list.'),
+        field('Company', input('company', { placeholder: 'Where you work' })),
+        field('Languages I speak', langChips),
         field('What I like doing', chips, 'Tap a few. The first two appear in your answers.'),
         h('div', { class: 'two' }, field('Brothers', nums('brothers', 6)), field('Sisters', nums('sisters', 6))),
         field('Children', nums('kids', 6))),
@@ -790,7 +802,19 @@
   }
 
   // ───────────── boot ─────────────
+  // A personal setup link (#setup=...) fills the profile on this phone. The data stays in the link fragment, which is never sent to the server.
+  function importSetup() {
+    if (!location.hash.startsWith('#setup=')) return;
+    try {
+      const data = JSON.parse(decodeURIComponent(escape(atob(location.hash.slice(7).replace(/-/g, '+').replace(/_/g, '/')))));
+      if (confirm('Fill "Mon profil" with the details from this link?')) { S.profile = Object.assign(P(), data); if (data.name) S.settings.name = data.name; save(); }
+    } catch (e) { /* ignore bad link */ }
+    history.replaceState(null, '', location.pathname);
+    go('today');
+  }
+  window.addEventListener('hashchange', importSetup);
   go('today');
+  importSetup();
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   }

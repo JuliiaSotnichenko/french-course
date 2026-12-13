@@ -742,6 +742,230 @@ window.COURSE = [
     ],
   },
 
+  // ───────────────────────── TRAVAIL (work French) ─────────────────────────
+  {
+    id: 'pro-01', level: 'Pro', title: 'Pause café', en: 'Small talk at the office',
+    tip: 'Colleagues usually say "tu" to each other in France and Luxembourg, but start with "vous" with managers and clients until they say "on peut se tutoyer".',
+    words: [
+      ['la pause café', 'coffee break', '☕'], ['un(e) collègue', 'a colleague', '🧑‍💼'], ['le télétravail', 'working from home', '🏠'],
+      ['la cantine', 'the canteen', '🍽️'], ['les congés', 'time off', '🌴'], ['un pont', 'a long weekend (bridge day)', '🌉'],
+      ['un bouchon', 'a traffic jam', '🚗'], ['un(e) frontalier(ère)', 'a cross-border worker', '🛂'],
+      ['le tram', 'the tram', '🚋'], ['à midi', 'at lunchtime', '🕛'],
+    ],
+    phrases: [
+      ['Tu as passé un bon week-end ?', 'Did you have a good weekend?'], ['Tu manges où à midi ?', 'Where are you eating at lunch?'],
+      ['Tu es en télétravail demain ?', 'Are you working from home tomorrow?'], ['Il y avait des bouchons ce matin !', 'There were traffic jams this morning!'],
+      ['Tu prends des congés cet été ?', 'Are you taking time off this summer?'],
+    ],
+    dialogue: [
+      ['Marc', 'Salut {name} ! Un café ?', 'Hi {name}! A coffee?'],
+      ['{name}', 'Oui, avec plaisir. Tu as passé un bon week-end ?', 'Yes, with pleasure. Did you have a good weekend?'],
+      ['Marc', 'Oui, très calme. Et toi ?', 'Yes, very quiet. And you?'],
+      ['{name}', 'Super. J\'ai pu {hobby1}. Mais ce matin, quel bouchon !', 'Great. I could do some {hobby1}. But this morning, what a traffic jam!'],
+      ['Marc', 'Ah oui, avec les frontaliers, c\'est toujours pareil. Tu manges où à midi ?', 'Oh yes, with the cross-border workers it\'s always the same. Where are you eating at lunch?'],
+      ['{name}', 'À la cantine. Tu viens avec moi ?', 'At the canteen. Are you coming with me?'],
+    ],
+    reading: {
+      title: 'Le lundi au bureau',
+      text: 'Le lundi matin, tout le monde arrive un peu fatigué. On se retrouve à la machine à café et on parle du week-end. Certains collègues sont en télétravail, alors on se voit en visio. À midi, on mange souvent ensemble à la cantine. C\'est le meilleur moment pour pratiquer le français !',
+      en: 'On Monday morning everyone arrives a bit tired. We meet at the coffee machine and talk about the weekend. Some colleagues are working from home, so we see each other on video. At lunchtime we often eat together at the canteen. It\'s the best moment to practise French!',
+      q: [
+        ['Où est-ce qu\'on parle du week-end ?', ['à la machine à café', 'en réunion', 'au parking'], 0],
+        ['Le meilleur moment pour pratiquer, c\'est…', ['le soir', 'le déjeuner', 'la réunion'], 1],
+      ],
+    },
+    speak: [
+      ['Tu as passé un bon week-end ?', 'Did you have a good weekend?', 'Oui, très bien ! J\'ai pu {hobby1}. Et toi ?'],
+      ['Tu es en télétravail cette semaine ?', 'Are you working from home this week?', 'Oui, je suis en télétravail mercredi et vendredi.'],
+      ['Invite un(e) collègue à déjeuner.', 'Invite a colleague to lunch.', 'Tu manges où à midi ? On va à la cantine ensemble ?'],
+    ],
+  },
+  {
+    id: 'pro-02', level: 'Pro', title: 'Mon parcours', en: 'Your career story',
+    tip: 'To tell your career: "J\'ai commencé comme…" (I started as), "J\'ai été promue…" (I was promoted), "Ensuite, je suis passée à…" (then I moved to), "Depuis…, je suis…".',
+    words: [
+      ['le parcours', 'career path', '🧭'], ['la vente', 'sales', '🤝'], ['un(e) commercial(e)', 'a salesperson', '💼'],
+      ['directeur / directrice commercial(e)', 'sales director', '👔'], ['être promu(e)', 'to be promoted', '📈'],
+      ['gérer une équipe', 'to manage a team', '👥'], ['l\'informatique', 'IT', '💻'], ['une reconversion', 'a career change', '🔄'],
+      ['l\'expérience', 'experience', '🗂️'], ['un poste', 'a position / job', '🪪'],
+    ],
+    phrases: [
+      ['J\'ai commencé dans la vente.', 'I started in sales.'], ['J\'ai été promue directrice commerciale.', 'I was promoted to sales director.'],
+      ['Ensuite, je suis passée à l\'informatique.', 'Then I moved into IT.'], ['Je travaille chez {company} depuis 2025.', 'I\'ve worked at {company} since 2025.'],
+      ['J\'ai neuf ans d\'expérience dans la vente.', 'I have nine years of experience in sales.'],
+    ],
+    dialogue: [
+      ['Claire', 'Enchantée ! Vous travaillez dans quel domaine ?', 'Nice to meet you! What field do you work in?'],
+      ['{name}', 'Je suis {job} chez {company}, à {city}.', 'I\'m {jobEn} at {company}, in {city}.'],
+      ['Claire', 'Intéressant ! Vous avez toujours travaillé dans l\'informatique ?', 'Interesting! Have you always worked in IT?'],
+      ['{name}', 'Non, j\'ai commencé dans la vente. J\'ai géré une équipe de vingt personnes.', 'No, I started in sales. I managed a team of twenty people.'],
+      ['Claire', 'Et pourquoi ce changement ?', 'And why the change?'],
+      ['{name}', 'Je voulais résoudre les problèmes que je voyais tous les jours : les données, les processus…', 'I wanted to solve the problems I saw every day: data, processes…'],
+    ],
+    reading: {
+      title: 'Une reconversion réussie',
+      text: 'Elle a commencé comme commerciale à Kyiv. Deux ans plus tard, elle a été promue directrice commerciale. Ensuite, elle est passée à l\'informatique et elle a appris à programmer. Aujourd\'hui, elle aide les équipes de vente à mieux utiliser leurs données. Sa force : elle comprend les deux mondes.',
+      en: 'She started as a salesperson in Kyiv. Two years later she was promoted to sales director. Then she moved into IT and learned to code. Today she helps sales teams use their data better. Her strength: she understands both worlds.',
+      q: [
+        ['Au début, elle était…', ['développeuse', 'commerciale', 'professeure'], 1],
+        ['Quelle est sa force ?', ['elle parle cinq langues', 'elle comprend les deux mondes', 'elle travaille vite'], 1],
+      ],
+    },
+    speak: [
+      ['Vous travaillez dans quel domaine ?', 'What field do you work in?', 'Je suis {job} chez {company}.'],
+      ['Comment avez-vous commencé ?', 'How did you start?', 'J\'ai commencé dans la vente, puis je suis passé{e} à l\'informatique.'],
+      ['Quelles langues parlez-vous ?', 'Which languages do you speak?', 'Je parle {langs}.'],
+    ],
+  },
+  {
+    id: 'pro-03', level: 'Pro', title: 'Les données et le CRM', en: 'Data, CRM & sales',
+    tip: 'Many tech words stay English in French offices (le CRM, un dashboard, un lead), but knowing the French ones helps: un tableau de bord, un prospect, un doublon.',
+    words: [
+      ['les données', 'data', '🗃️'], ['un tableau de bord', 'a dashboard', '📊'], ['un indicateur', 'an indicator / KPI', '🎯'],
+      ['un doublon', 'a duplicate', '👯'], ['la qualité des données', 'data quality', '✅'], ['un prospect', 'a prospect / lead', '🧲'],
+      ['le chiffre d\'affaires', 'turnover / revenue', '💶'], ['une mise à jour', 'an update', '🔄'],
+      ['un utilisateur / une utilisatrice', 'a user', '👤'], ['automatiser', 'to automate', '🤖'],
+    ],
+    phrases: [
+      ['Les données ne sont pas fiables.', 'The data isn\'t reliable.'], ['On a supprimé tous les doublons.', 'We removed all the duplicates.'],
+      ['Je vais mettre à jour le tableau de bord.', 'I\'m going to update the dashboard.'], ['Combien de prospects ce mois-ci ?', 'How many leads this month?'],
+      ['On peut automatiser cette tâche.', 'We can automate this task.'],
+    ],
+    dialogue: [
+      ['Thomas', '{name}, le tableau de bord affiche des chiffres bizarres.', '{name}, the dashboard shows strange numbers.'],
+      ['{name}', 'Je regarde. Ah, il y a des doublons dans les contacts.', 'Let me look. Ah, there are duplicates in the contacts.'],
+      ['Thomas', 'Encore ? On les avait supprimés le mois dernier !', 'Again? We deleted them last month!'],
+      ['{name}', 'Oui, mais la cause, c\'est l\'import automatique. Je vais ajouter un contrôle.', 'Yes, but the cause is the automatic import. I\'ll add a control.'],
+      ['Thomas', 'Parfait. Ce sera prêt pour la réunion de lundi ?', 'Perfect. Will it be ready for Monday\'s meeting?'],
+      ['{name}', 'Oui, je mets à jour le tableau de bord vendredi.', 'Yes, I\'ll update the dashboard on Friday.'],
+    ],
+    reading: {
+      title: 'Mille doublons',
+      text: 'L\'année dernière, le CRM de l\'entreprise contenait mille doublons. Les commerciaux appelaient parfois deux fois le même client ! L\'équipe a d\'abord cherché la cause. Ensuite, elle a nettoyé les données et ajouté des contrôles automatiques. Aujourd\'hui, il n\'y a plus de doublons, et un tableau de bord vérifie la qualité des données chaque semaine.',
+      en: 'Last year the company\'s CRM contained a thousand duplicates. Salespeople sometimes called the same client twice! The team first looked for the cause. Then it cleaned the data and added automatic controls. Today there are no more duplicates, and a dashboard checks data quality every week.',
+      q: [
+        ['Quel était le problème ?', ['mille doublons', 'pas de clients', 'un bug'], 0],
+        ['Qu\'est-ce que l\'équipe a fait d\'abord ?', ['acheter un logiciel', 'chercher la cause', 'appeler les clients'], 1],
+      ],
+    },
+    speak: [
+      ['Expliquez votre travail à un ami.', 'Explain your job to a friend.', 'J\'aide les équipes de vente à utiliser le CRM et à avoir des données fiables.'],
+      ['Le tableau de bord est faux. Qu\'est-ce que vous dites ?', 'The dashboard is wrong. What do you say?', 'Je regarde tout de suite. Je pense que c\'est un problème de données.'],
+      ['Proposez une amélioration.', 'Suggest an improvement.', 'Je propose d\'automatiser cette tâche. On va gagner du temps.'],
+    ],
+  },
+  {
+    id: 'pro-04', level: 'Pro', title: 'En réunion', en: 'Presenting results in a meeting',
+    tip: 'Useful frame for a monthly review: "Ce mois-ci, … a augmenté / baissé de X %. La cause principale, c\'est… Je propose de…".',
+    words: [
+      ['l\'ordre du jour', 'the agenda', '📋'], ['les résultats', 'results', '📈'], ['augmenter / baisser', 'to go up / down', '↕️'],
+      ['un écart', 'a gap / deviation', '📉'], ['la cause', 'the cause', '🔍'], ['une action corrective', 'a corrective action', '🛠️'],
+      ['l\'objectif', 'the target', '🎯'], ['la direction', 'management', '🏢'], ['le suivi', 'the follow-up', '🔁'],
+      ['d\'ici la fin du mois', 'by the end of the month', '🗓️'],
+    ],
+    phrases: [
+      ['Je vous présente les résultats du mois.', 'Here are this month\'s results.'], ['Le nombre de prospects a augmenté de quinze pour cent.', 'The number of leads went up by fifteen per cent.'],
+      ['On constate un écart par rapport à l\'objectif.', 'We see a gap compared with the target.'], ['Je propose deux actions.', 'I suggest two actions.'],
+      ['Est-ce que vous avez des questions ?', 'Do you have any questions?'],
+    ],
+    dialogue: [
+      ['{name}', 'Bonjour à tous. Je vous présente les résultats de novembre.', 'Hello everyone. Here are November\'s results.'],
+      ['Directeur', 'Allez-y.', 'Go ahead.'],
+      ['{name}', 'Les nouvelles affaires ont augmenté de douze pour cent. Par contre, on constate un écart en Belgique.', 'New business went up by twelve per cent. However, we see a gap in Belgium.'],
+      ['Directeur', 'Quelle est la cause ?', 'What is the cause?'],
+      ['{name}', 'Les activités ne sont pas saisies dans le CRM. Je propose une formation d\'ici la fin du mois.', 'Activities aren\'t entered in the CRM. I suggest a training session by the end of the month.'],
+      ['Directeur', 'Très bien. On fait le suivi en décembre.', 'Very good. We\'ll follow up in December.'],
+    ],
+    reading: {
+      title: 'Le compte rendu',
+      text: 'Réunion mensuelle des ventes. Résultats : le chiffre d\'affaires a augmenté de huit pour cent, mais le nombre de rendez-vous a baissé. Cause principale : deux commerciaux étaient en congés. Actions : relancer les prospects chauds et mettre à jour le tableau de bord chaque lundi. Prochaine réunion : le cinq janvier.',
+      en: 'Monthly sales meeting. Results: revenue went up by eight per cent, but the number of meetings went down. Main cause: two salespeople were on leave. Actions: follow up with warm leads and update the dashboard every Monday. Next meeting: 5 January.',
+      q: [
+        ['Qu\'est-ce qui a baissé ?', ['le chiffre d\'affaires', 'le nombre de rendez-vous', 'les prix'], 1],
+        ['Pourquoi ?', ['deux commerciaux étaient en congés', 'le CRM était en panne', 'il neigeait'], 0],
+      ],
+    },
+    speak: [
+      ['Présentez un résultat.', 'Present a result.', 'Ce mois-ci, le nombre de prospects a augmenté de dix pour cent.'],
+      ['Expliquez un écart.', 'Explain a gap.', 'On constate un écart par rapport à l\'objectif. La cause principale, c\'est le manque de données.'],
+      ['Terminez la présentation.', 'Close the presentation.', 'Je propose deux actions. Est-ce que vous avez des questions ?'],
+    ],
+  },
+  {
+    id: 'pro-05', level: 'Pro', title: 'Le support', en: 'Helping users with problems',
+    tip: 'Polite support phrases: "Pouvez-vous me montrer ?" (can you show me?), "Je m\'en occupe" (I\'ll take care of it), "Je reviens vers vous" (I\'ll get back to you).',
+    words: [
+      ['un ticket', 'a ticket', '🎫'], ['un incident', 'an incident', '⚠️'], ['résoudre', 'to solve', '✔️'],
+      ['se connecter', 'to log in', '🔐'], ['le mot de passe', 'password', '🔑'], ['un message d\'erreur', 'an error message', '❌'],
+      ['une capture d\'écran', 'a screenshot', '📸'], ['urgent', 'urgent', '🚨'], ['une formation', 'a training session', '🎓'],
+      ['une procédure', 'a procedure', '📑'],
+    ],
+    phrases: [
+      ['Qu\'est-ce qui ne marche pas ?', 'What isn\'t working?'], ['Pouvez-vous m\'envoyer une capture d\'écran ?', 'Can you send me a screenshot?'],
+      ['Je m\'en occupe.', 'I\'ll take care of it.'], ['Je reviens vers vous cet après-midi.', 'I\'ll get back to you this afternoon.'],
+      ['C\'est résolu, vous pouvez réessayer.', 'It\'s fixed, you can try again.'],
+    ],
+    dialogue: [
+      ['Julien', 'Bonjour {name}, je n\'arrive pas à me connecter au CRM.', 'Hello {name}, I can\'t log in to the CRM.'],
+      ['{name}', 'Bonjour Julien. Vous avez un message d\'erreur ?', 'Hello Julien. Do you get an error message?'],
+      ['Julien', 'Oui, il dit que mon compte est bloqué.', 'Yes, it says my account is locked.'],
+      ['{name}', 'D\'accord, je m\'en occupe. Vous pouvez m\'envoyer une capture d\'écran ?', 'OK, I\'ll take care of it. Can you send me a screenshot?'],
+      ['Julien', 'C\'est envoyé. C\'est un peu urgent, j\'ai un client à dix heures.', 'Sent. It\'s a bit urgent, I have a client at ten.'],
+      ['{name}', 'C\'est résolu, vous pouvez réessayer. Bon rendez-vous !', 'It\'s fixed, you can try again. Good meeting!'],
+    ],
+    reading: {
+      title: 'Une nouvelle procédure',
+      text: 'À partir de lundi, tous les nouveaux prospects du site web arrivent automatiquement dans le CRM. Chaque commercial reçoit une notification. Il doit contacter le prospect dans les vingt-quatre heures. Une formation de trente minutes est prévue jeudi. En cas de problème, créez un ticket.',
+      en: 'From Monday, all new leads from the website go into the CRM automatically. Each salesperson gets a notification. They must contact the lead within twenty-four hours. A thirty-minute training session is planned on Thursday. If there\'s a problem, create a ticket.',
+      q: [
+        ['Le commercial doit contacter le prospect…', ['dans la semaine', 'dans les vingt-quatre heures', 'le lundi'], 1],
+        ['En cas de problème, il faut…', ['appeler le directeur', 'créer un ticket', 'attendre'], 1],
+      ],
+    },
+    speak: [
+      ['Un collègue a un problème. Qu\'est-ce que vous demandez ?', 'A colleague has a problem. What do you ask?', 'Qu\'est-ce qui ne marche pas ? Vous avez un message d\'erreur ?'],
+      ['Vous avez besoin de plus de temps.', 'You need more time.', 'Je m\'en occupe et je reviens vers vous cet après-midi.'],
+      ['Annoncez une formation.', 'Announce a training session.', 'Jeudi, je propose une formation de trente minutes sur la nouvelle procédure.'],
+    ],
+  },
+  {
+    id: 'pro-06', level: 'Pro', title: 'L\'IA au travail', en: 'Talking about AI projects',
+    tip: 'Talking about a project: "Le projet consiste à…" (the project is about…), "L\'objectif, c\'est de…" (the aim is to…), "La mise en production est prévue pour…" (go-live is planned for…).',
+    words: [
+      ['l\'intelligence artificielle (l\'IA)', 'artificial intelligence', '🤖'], ['un assistant', 'an assistant', '🧑‍💻'],
+      ['un agent', 'an agent', '🕵️'], ['la sécurité', 'security', '🛡️'], ['tester', 'to test', '🧪'], ['un risque', 'a risk', '⚠️'],
+      ['la mise en production', 'go-live', '🚀'], ['un coût', 'a cost', '💸'], ['les besoins', 'needs / requirements', '📝'],
+      ['gagner du temps', 'to save time', '⏱️'],
+    ],
+    phrases: [
+      ['Le projet consiste à trouver de nouveaux prospects.', 'The project is about finding new leads.'], ['L\'objectif, c\'est de gagner du temps.', 'The aim is to save time.'],
+      ['On a testé la sécurité avant la mise en production.', 'We tested security before go-live.'], ['Quels sont les risques ?', 'What are the risks?'],
+      ['La mise en production est prévue pour janvier.', 'Go-live is planned for January.'],
+    ],
+    dialogue: [
+      ['Sophie', 'J\'ai entendu parler de ton projet d\'IA. Ça consiste en quoi ?', 'I heard about your AI project. What\'s it about?'],
+      ['{name}', 'C\'est un agent qui trouve des prospects et les ajoute dans le CRM.', 'It\'s an agent that finds leads and adds them to the CRM.'],
+      ['Sophie', 'Et les commerciaux, qu\'est-ce qu\'ils font ?', 'And what do the salespeople do?'],
+      ['{name}', 'Ils valident en un clic. L\'objectif, c\'est de gagner du temps.', 'They approve in one click. The aim is to save time.'],
+      ['Sophie', 'Et la sécurité ? C\'est un risque, non ?', 'And security? That\'s a risk, isn\'t it?'],
+      ['{name}', 'Oui, c\'est pour ça qu\'on a tout testé avant la mise en production.', 'Yes, that\'s why we tested everything before go-live.'],
+    ],
+    reading: {
+      title: 'Un assistant pour les ventes',
+      text: 'Les commerciaux passent beaucoup de temps à chercher des informations. Un assistant d\'IA peut les aider : il prépare un résumé du client avant chaque rendez-vous. Mais il faut des règles claires. Qui peut l\'utiliser ? Quelles données peut-il voir ? Combien ça coûte ? Avec de bonnes règles, l\'IA devient une vraie aide.',
+      en: 'Salespeople spend a lot of time looking for information. An AI assistant can help them: it prepares a client summary before each meeting. But clear rules are needed. Who can use it? What data can it see? How much does it cost? With good rules, AI becomes real help.',
+      q: [
+        ['Que prépare l\'assistant ?', ['un contrat', 'un résumé du client', 'un e-mail'], 1],
+        ['Qu\'est-ce qu\'il faut ?', ['des règles claires', 'plus de commerciaux', 'un nouveau bureau'], 0],
+      ],
+    },
+    speak: [
+      ['Décrivez un projet en une phrase.', 'Describe a project in one sentence.', 'Le projet consiste à aider les commerciaux avec l\'IA.'],
+      ['Quel est l\'objectif ?', 'What is the aim?', 'L\'objectif, c\'est de gagner du temps et d\'avoir de meilleures données.'],
+      ['Quels sont les risques de l\'IA ?', 'What are the risks of AI?', 'Le risque principal, c\'est la sécurité des données. Il faut tester et avoir des règles.'],
+    ],
+  },
+
   // ───────────────────────── B1 ─────────────────────────
   {
     id: 'b1-01', level: 'B1', title: 'À mon avis…', en: 'Giving your opinion',
@@ -810,7 +1034,7 @@ window.COURSE = [
       ],
     },
     speak: [
-      ['Tu habitais où quand tu étais petit(e) ?', 'Where did you live as a child?', 'Quand j\'étais petit{e}, j\'habitais à {hometown}, {inCountry}.'],
+      ['Tu habitais où quand tu étais petit(e) ?', 'Where did you live as a child?', 'Quand j\'étais petit{e}, j\'habitais {grewUp}.'],
       ['Qu\'est-ce que tu faisais le week-end ?', 'What did you use to do at weekends?', 'Le week-end, je jouais avec mes amis et j\'allais chez mes grands-parents.'],
       ['Raconte un souvenir.', 'Tell a memory.', 'Un jour, quand j\'avais dix ans, je suis allée à la mer pour la première fois.'],
     ],
