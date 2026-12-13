@@ -178,3 +178,28 @@ h1, h2, h3 { margin: 0; line-height: 1.1; }
 .note { color: var(--mut); font-size: 17px; line-height: 1.4; }
 .pic.small { width: 84px; height: 84px; font-size: 64px; }
 .choices.c3 { grid-template-columns: repeat(3, 1fr); max-width: 820px; }
+
+/* daily plan */
+.steps { display: flex; flex-direction: column; gap: 12px; margin-bottom: 22px; }
+.step { display: flex; align-items: center; gap: 16px; background: #fff; border-radius: 24px; padding: 14px 18px; box-shadow: var(--sh); text-align: left; }
+.step .n { width: 46px; height: 46px; border-radius: 50%; background: #f3e6d8; display: grid; place-items: center; font-weight: 900; font-size: 22px; flex: none; }
+.step .e { font-size: 44px; }
+.step .t { flex: 1; } .step .t b { display: block; font-size: 24px; }
+.step .go { font-size: 30px; }
+.step.done { background: #eaf8ec; } .step.done .n { background: var(--gr); color: #fff; }
+.step.cur { background: linear-gradient(135deg, #ffa53f, #ff7a00); color: #fff; box-shadow: 0 6px 0 #c95e00; animation: nudge 1.6s ease-in-out infinite; }
+.step.cur .n { background: #fff; color: var(--or-d); } .step.cur .sub { color: #fff3e3; }
+@keyframes nudge { 50% { transform: scale(1.02); } }
+.strip { display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px 14px; }
+.mini { background: #fff; border-radius: 18px; box-shadow: var(--sh); padding: 8px; min-width: 112px; text-align: center; flex: none; }
+.mini .pic { height: 60px; font-size: 46px; }
+.mini > span { display: block; font-weight: 800; font-size: 16px; }
+.mini small { display: block; color: var(--mut); font-size: 13px; font-weight: 700; }
+.path { display: flex; flex-direction: column; gap: 12px; }
+.pday { display: flex; gap: 14px; align-items: center; background: #fff; border-radius: 22px; padding: 12px; box-shadow: var(--sh); opacity: .7; }
+.pday.done { opacity: 1; background: #eaf8ec; } .pday.cur { opacity: 1; outline: 4px solid var(--or); }
+.pday .dn { width: 52px; height: 52px; border-radius: 50%; background: #f3e6d8; display: grid; place-items: center; font-weight: 900; font-size: 24px; flex: none; }
+.pday.done .dn { background: var(--gr); color: #fff; } .pday.cur .dn { background: var(--or); color: #fff; }
+.pday .dw { display: flex; gap: 8px; flex-wrap: wrap; flex: 1; }
+.pday .mini { box-shadow: none; background: #fff7ee; min-width: 100px; }
+.mic-s.on { background: var(--rd); box-shadow: 0 5px 0 #9b1517; animation: pulse 1s infinite; }
