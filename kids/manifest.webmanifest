@@ -1,0 +1,16 @@
+{
+  "name": "Mots magiques — le français de l'école",
+  "short_name": "Mots magiques",
+  "description": "Écouter, lire, écrire et dire les mots français de l'école.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#fff7ee",
+  "theme_color": "#ff8a1f",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
