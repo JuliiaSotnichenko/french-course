@@ -277,6 +277,7 @@
     if (game) game = null;
     if (typeof arStop === 'function') { arStop(); AR = null; }
     if (RUN) runStop();
+    if (typeof studioStop === 'function') studioStop();
     window.speechSynthesis && speechSynthesis.cancel();
     const plan = getPlan();
     const p = Math.round(100 * plan.done.length / plan.steps.length);
@@ -294,6 +295,7 @@
           h('div', { class: 'bar' }, h('i', { style: `width:${Math.round(100 * topicProgress(t))}%` })))))),
       h('div', { class: 'row' },
         h('button', { class: 'btn', onclick: parcours }, '🗺️ Mon parcours'),
+        h('button', { class: 'btn or', onclick: studioHome }, '👗 Le Studio'),
         h('button', { class: 'btn or', onclick: runner }, '🦊 La course'),
         h('button', { class: 'btn or', onclick: arenaLobby }, "🏟️ L'Arène"),
         h('button', { class: 'btn', onclick: () => startGame('daily', null) }, '🎲 Jeu surprise'),
@@ -1223,6 +1225,181 @@
       h('button', { class: 'btn or play', onclick: () => { ov.classList.add('hidden'); R.paused = false; R.last = performance.now(); speak('Cours, petit renard !'); } }, '▶️ GO !')));
     ov.classList.remove('hidden');
     R.raf = requestAnimationFrame(step);
+  }
+
+  // ───────── Le Studio de mode : dress up, French clothes words, themes, judges, ranking ─────────
+  const FA = window.FASHION;
+  const FITEM = {}; FA.CLOTHES.forEach(i => { FITEM[i.id] = i; });
+  const CATS = [['robe', '👗', 'Robes'], ['haut', '👕', 'Hauts'], ['bas', '🩳', 'Bas'], ['pieds', '👟', 'Chaussures'], ['tete', '👒', 'Chapeaux'], ['acc', '👓', 'Accessoires'], ['cheveux', '💇‍♀️', 'Cheveux']];
+  const THEMES = [
+    { id: 'plage', fr: 'À la plage', e: '🏖️', bg: 'linear-gradient(#9fdcff,#f2d28b)', need: [['short', 'robe', 'jupe'], ['sandales'], ['lunettes', 'chapeau', 'casquette']] },
+    { id: 'ecole', fr: "À l'école", e: '🏫', bg: 'linear-gradient(#ffe0bd,#ffc58f)', need: [['tshirt', 'chemise', 'pull'], ['pantalon', 'jupe'], ['baskets'], ['sac']] },
+    { id: 'neige', fr: 'Sous la neige', e: '❄️', bg: 'linear-gradient(#dbeafe,#ffffff)', need: [['pull'], ['pantalon'], ['bottes'], ['echarpe']] },
+    { id: 'fete', fr: 'La fête', e: '🎉', bg: 'linear-gradient(#f9c5e8,#c9b6ff)', need: [['robe', 'robelongue'], ['sandales', 'bottes'], ['sac', 'lunettes']] },
+    { id: 'sport', fr: 'Le sport', e: '⚽', bg: 'linear-gradient(#c8f2c2,#9fd48a)', need: [['tshirt'], ['short'], ['baskets'], ['casquette']] },
+    { id: 'princesse', fr: 'Princesse', e: '👑', bg: 'linear-gradient(#ffe3f3,#e9d5ff)', need: [['robelongue', 'robe'], ['couronne'], ['sandales']] },
+    { id: 'ville', fr: 'En ville', e: '🏙️', bg: 'linear-gradient(#e2e8f0,#cbd5e1)', need: [['chemise', 'pull', 'tshirt'], ['pantalon', 'jupe'], ['bottes', 'baskets'], ['sac'], ['lunettes']] }
+  ];
+  const colByHex = hex => COLOURS.find(c => c.hex === hex);
+  const art2 = i => i.art === "l'" ? "l'" + i.fr : i.art + ' ' + i.fr;
+  const indef2 = i => i.pl ? 'des ' + i.fr : (i.g === 'f' ? 'une ' : 'un ') + i.fr;
+  const adjFor = (i, c) => { let x = i.g === 'f' ? c.fem : c.fr; if (i.pl && !/[sx]$/.test(x) && x !== 'orange') x += 's'; return x; };
+  const withCol = (i, hex, def) => { const c = colByHex(hex); return (def ? art2(i) : indef2(i)) + (c ? ' ' + adjFor(i, c) : ''); };
+  function newOutfit() { return { skin: FA.SKINS[0], hair: { style: 'long', c: '#6b3d1f' }, top: { id: 'tshirt', c: '#ffffff' }, bottom: { id: 'short', c: '#1f46d6' }, dress: null, shoes: { id: 'baskets', c: '#ffffff' }, hat: null, glasses: null, scarf: null, bag: null }; }
+  function outfitItems(o) {
+    const L = [];
+    if (o.dress) L.push([FITEM[o.dress.id], o.dress.c]); else { if (o.top) L.push([FITEM[o.top.id], o.top.c]); if (o.bottom) L.push([FITEM[o.bottom.id], o.bottom.c]); }
+    if (o.shoes) L.push([FITEM[o.shoes.id], o.shoes.c]);
+    if (o.hat) L.push([FITEM[o.hat.id], o.hat.c]);
+    ['glasses', 'scarf', 'bag'].forEach(k => { if (o[k]) L.push([FA.CLOTHES.find(i => i.slot === k), o[k].c]); });
+    return L;
+  }
+  function describe(o) {
+    const parts = outfitItems(o).map(([i, c]) => withCol(i, c));
+    const last = parts.pop();
+    return 'Je porte ' + (parts.length ? parts.join(', ') + ' et ' + last : last) + '.';
+  }
+  function randomOutfit(theme) {
+    const o = newOutfit(); const rc = () => pick(COLOURS).hex;
+    o.skin = pick(FA.SKINS); o.hair = { style: pick(FA.HAIR).id, c: pick(FA.HAIR_COLOURS).hex };
+    const wantIds = theme ? theme.need.map(g => Math.random() < .75 ? pick(g) : null).filter(Boolean) : [];
+    const has = id => wantIds.includes(id);
+    if (wantIds.some(id => FITEM[id].slot === 'dress') || (!theme && Math.random() < .4)) { o.dress = { id: wantIds.find(id => FITEM[id].slot === 'dress') || pick(['robe', 'robelongue']), c: rc() }; o.top = o.bottom = null; }
+    else { o.top = { id: wantIds.find(id => FITEM[id].slot === 'top') || pick(['tshirt', 'chemise', 'pull']), c: rc() }; o.bottom = { id: wantIds.find(id => FITEM[id].slot === 'bottom') || pick(['jupe', 'pantalon', 'short']), c: rc() }; }
+    o.shoes = { id: wantIds.find(id => FITEM[id].slot === 'shoes') || pick(['baskets', 'bottes', 'sandales']), c: rc() };
+    const hat = wantIds.find(id => FITEM[id].slot === 'hat'); if (hat || Math.random() < .3) o.hat = { id: hat || pick(['chapeau', 'casquette', 'couronne']), c: rc() };
+    if (has('lunettes') || Math.random() < .2) o.glasses = { c: rc() };
+    if (has('echarpe') || Math.random() < .15) o.scarf = { c: rc() };
+    if (has('sac') || Math.random() < .25) o.bag = { c: rc() };
+    return o;
+  }
+  // Score 0..100: theme items, colour of the day, matching colours, a bit of flair.
+  function scoreOutfit(o, ch) {
+    const ids = outfitItems(o).map(([i]) => i.id), cols = outfitItems(o).map(([, c]) => c);
+    let s = 0;
+    if (ch.theme) { const met = ch.theme.need.filter(g => g.some(id => ids.includes(id))).length; s += 55 * met / ch.theme.need.length; } else s += 40;
+    const colN = cols.filter(c => c === ch.colour.hex).length; s += colN ? 15 + Math.min(colN - 1, 2) * 5 : 0;
+    const counts = {}; cols.forEach(c => { counts[c] = (counts[c] || 0) + 1; }); const maxSame = Math.max(...Object.values(counts));
+    s += maxSame >= 2 ? 8 : 0; s += Math.min(ids.length, 6) * 1.5; s += Math.random() * 6;
+    return Math.max(5, Math.min(100, Math.round(s)));
+  }
+  let STU = null;
+  function studioStop() { if (STU) clearInterval(STU.tick); STU = null; }
+  function studioHome() {
+    studioStop(); runStop(); if (game) game = null; window.speechSynthesis && speechSynthesis.cancel();
+    S.studio = Object.assign({ wins: 0, shows: 0, best: 0, looks: [] }, S.studio || {});
+    const preview = S.studio.looks.length ? S.studio.looks[S.studio.looks.length - 1] : randomOutfit(null);
+    render(topBar('Le Studio de mode', home, h('div', { class: 'pill' }, `👑 ${S.studio.wins} · ⭐ ${S.studio.best}`)),
+      h('div', { class: 'stage studio-home' },
+        h('div', { class: 'doll-big', html: FA.doll(preview) }),
+        h('div', { class: 'studio-btns' },
+          h('button', { class: 'btn or play', onclick: () => studioDress(makeChallenge()) }, '🎯 Défi de mode'),
+          h('div', { class: 'sub' }, S.set.hint === 'uk' ? 'Тема, колір дня, судді й рейтинг' : 'Thema, Farbe des Tages, Jury und Rangliste'),
+          h('button', { class: 'btn bl', onclick: () => studioDress(null) }, '🎨 Libre'),
+          h('div', { class: 'sub' }, S.set.hint === 'uk' ? 'Просто одягайся і вчи слова' : 'Einfach anziehen und Wörter lernen'),
+          S.studio.looks.length ? h('div', { class: 'looks' }, S.studio.looks.slice(-6).reverse().map(o => h('button', { class: 'look', onclick: () => speak(describe(o)), html: FA.doll(o) }))) : null)));
+  }
+  function makeChallenge() { const theme = pick(THEMES); return { theme, colour: pick(COLOURS.filter(c => c.id !== 'noir' || theme.id !== 'princesse')), secs: 120 }; }
+  function needText(ch) { return ch.theme.need.map(g => g.map(id => indef2(FITEM[id])).join(' ou ')).join(' · '); }
+  function studioDress(ch) {
+    studioStop();
+    const o = S.studio.looks.length && !ch ? JSON.parse(JSON.stringify(S.studio.looks[S.studio.looks.length - 1])) : newOutfit();
+    STU = { ch, o, cat: ch ? 'robe' : 'haut', sel: null, left: ch ? ch.secs : 0, tick: null };
+    if (ch) {
+      STU.end = Date.now() + ch.secs * 1000;
+      STU.tick = setInterval(() => {
+        STU.left = Math.max(0, Math.ceil((STU.end - Date.now()) / 1000));
+        const t = app.querySelector('.timer'); if (t) { t.textContent = '⏱ ' + STU.left; t.classList.toggle('hurry', STU.left <= 10); }
+        if (STU.left <= 0) { clearInterval(STU.tick); studioShow(); }
+      }, 500);
+      setTimeout(() => speak(`Thème : ${ch.theme.fr}. La couleur du jour : ${ch.colour.fr}.`), 300);
+    }
+    studioDraw();
+  }
+  function slotOf(item) { return item.slot; }
+  function wear(item) {
+    const o = STU.o, slot = slotOf(item);
+    if (slot === 'dress') { o.dress = { id: item.id, c: (o.dress && o.dress.c) || item.c }; }
+    else if (slot === 'top' || slot === 'bottom') { if (o.dress) { o.dress = null; o.top = o.top || { id: 'tshirt', c: '#ffffff' }; o.bottom = o.bottom || { id: 'short', c: '#1f46d6' }; } o[slot] = { id: item.id, c: (o[slot] && o[slot].c) || item.c }; }
+    else if (slot === 'shoes' || slot === 'hat') { if (o[slot] && o[slot].id === item.id) { if (slot === 'hat') { o.hat = null; STU.sel = null; return speak('Sans ' + item.fr); } } else o[slot] = { id: item.id, c: (o[slot] && o[slot].c) || item.c }; }
+    else { if (o[slot]) { o[slot] = null; STU.sel = null; return speak('Sans ' + item.fr); } o[slot] = { c: item.c }; }
+    STU.sel = item; speak(art2(item));
+  }
+  function currentCol(item) { const o = STU.o, sl = slotOf(item); return o[sl] && (sl === 'dress' || sl === 'top' || sl === 'bottom' || sl === 'shoes' || sl === 'hat' ? o[sl].id === item.id : true) ? o[sl].c : null; }
+  function paint(hex) {
+    const it = STU.sel; if (!it) return;
+    const o = STU.o, sl = slotOf(it); if (!o[sl]) return;
+    o[sl].c = hex; tone([[880, .06]]);
+    const c = colByHex(hex); speak(art2(it) + ' ' + adjFor(it, c));
+    studioDraw();
+  }
+  function studioDraw() {
+    const { o, ch } = STU;
+    const tabs = h('div', { class: 'ftabs' }, CATS.map(([id, e, name]) => h('button', { class: id === STU.cat ? 'on' : '', onclick: () => { STU.cat = id; studioDraw(); } }, h('span', null, e), name)));
+    let items;
+    if (STU.cat === 'cheveux') {
+      items = h('div', { class: 'fitems' },
+        FA.HAIR.map(hs => h('button', { class: 'fitem' + (o.hair.style === hs.id ? ' on' : ''), onclick: () => { o.hair.style = hs.id; speak(hs.fr); studioDraw(); } }, h('div', { class: 'th', html: FA.hairThumb(hs.id, o.hair.c, o.skin) }), h('span', null, hs.fr))),
+        h('div', { class: 'fsub' }, 'Couleur des cheveux'),
+        h('div', { class: 'palette' }, FA.HAIR_COLOURS.map(hc => h('button', { class: o.hair.c === hc.hex ? 'on' : '', style: `background:${hc.hex}`, onclick: () => { o.hair.c = hc.hex; speak('Les cheveux ' + hc.fr); studioDraw(); } }))),
+        h('div', { class: 'fsub' }, 'La peau'),
+        h('div', { class: 'palette' }, FA.SKINS.map(sk => h('button', { class: o.skin === sk ? 'on' : '', style: `background:${sk}`, onclick: () => { o.skin = sk; studioDraw(); } }))));
+    } else {
+      const list = FA.CLOTHES.filter(i => i.cat === STU.cat);
+      const sel = STU.sel && STU.sel.cat === STU.cat ? STU.sel : null;
+      items = h('div', { class: 'fitems' },
+        list.map(i => { const worn = currentCol(i); return h('button', { class: 'fitem' + (worn ? ' on' : '') + (sel === i ? ' sel' : ''), onclick: () => { wear(i); studioDraw(); } },
+          h('div', { class: 'th', html: FA.thumb(i, worn || i.c) }), h('span', null, art2(i)), hintOf(i) ? h('small', null, hintOf(i)) : null); }),
+        sel && currentCol(sel) ? h('div', { class: 'fsub' }, '🎨 ' + art2(sel) + (colByHex(currentCol(sel)) ? ' ' + adjFor(sel, colByHex(currentCol(sel))) : '')) : h('div', { class: 'fsub' }, '👆 Choisis un vêtement, puis une couleur'),
+        h('div', { class: 'palette' + (sel && currentCol(sel) ? '' : ' off') }, COLOURS.map(c => h('button', { class: sel && currentCol(sel) === c.hex ? 'on' : '', style: `background:${c.hex}`, 'aria-label': c.fr, onclick: () => paint(c.hex) }))));
+    }
+    const brief = ch ? h('div', { class: 'brief', style: `background:${ch.theme.bg}` },
+      h('div', { class: 'bt' }, `${ch.theme.e} ${ch.theme.fr}`), h('div', { class: 'bn' }, 'Mets : ' + needText(ch)),
+      h('div', { class: 'bc' }, 'Couleur du jour : ', h('i', { style: `background:${ch.colour.hex}` }), ' ' + ch.colour.fr),
+      h('button', { class: 'mini-say', onclick: () => speak(`Thème : ${ch.theme.fr}. Mets ${needText(ch).replace(/ · /g, ', ')}. La couleur du jour : ${ch.colour.fr}.`) }, '🔊')) : null;
+    render(h('div', { class: 'gtop' }, h('button', { class: 'back', onclick: () => { studioStop(); studioHome(); }, 'aria-label': 'Retour' }, '⬅️'),
+      ch ? h('div', { class: 'timer pill' }, '⏱ ' + STU.left) : h('div', { class: 'pill' }, '🎨 Libre'),
+      h('button', { class: 'btn gr', onclick: () => { if (ch) { clearInterval(STU.tick); studioShow(); } else saveLook(); } }, ch ? '✨ Au défilé !' : '📸 Photo')),
+      h('div', { class: 'studio' },
+        h('div', { class: 'stleft' }, brief, h('button', { class: 'doll-big', onclick: () => speak(describe(o)), html: FA.doll(o) }), h('div', { class: 'desc' }, describe(o))),
+        h('div', { class: 'stright' }, tabs, items)));
+  }
+  function saveLook() {
+    S.studio.looks.push(JSON.parse(JSON.stringify(STU.o))); S.studio.looks = S.studio.looks.slice(-12); save();
+    confetti(120); wow('CLIC !'); speak('Super photo ! ' + describe(STU.o));
+  }
+  function studioShow() {
+    const { o, ch } = STU; studioStop();
+    S.studio.looks.push(JSON.parse(JSON.stringify(o))); S.studio.looks = S.studio.looks.slice(-12);
+    const players = [{ name: S.set.name || 'Toi', o, me: true }].concat(shuffle(BOTS).slice(0, 4).map(([n]) => ({ name: n, o: randomOutfit(ch.theme) })));
+    players.forEach(p => { p.score = scoreOutfit(p.o, ch); });
+    const me = players[0];
+    const ids = outfitItems(o).map(([i]) => i.id);
+    const met = ch.theme.need.map(g => [g, g.some(id => ids.includes(id))]);
+    const colOk = outfitItems(o).some(([, c]) => c === ch.colour.hex);
+    // every theme item worn counts as a correct answer for the progress
+    met.forEach(([, ok]) => { if (ok && countCorrect()) newSticker(); });
+    const stars = Math.max(1, Math.min(5, Math.round(me.score / 20)));
+    // runway
+    render(h('div', { class: 'stage runway', style: `background:${ch.theme.bg}` },
+      h('h2', null, `${ch.theme.e} ${ch.theme.fr} · Le défilé`),
+      h('div', { class: 'walker', html: FA.doll(o) }),
+      h('div', { class: 'desc big' }, describe(o)),
+      h('div', { class: 'checks' }, met.map(([g, ok]) => h('span', { class: ok ? 'ok' : 'no' }, (ok ? '✅ ' : '❌ ') + g.map(id => FITEM[id].fr).join(' / '))), h('span', { class: colOk ? 'ok' : 'no' }, (colOk ? '✅ ' : '❌ ') + ch.colour.fr)),
+      h('div', { class: 'judges' }, ['🐱', '🦉', '🐶'].map((j, k) => h('div', { class: 'judge' }, h('span', null, j), h('b', { style: `animation-delay:${1.2 + k * .5}s` }, '⭐'.repeat(Math.max(1, Math.min(5, stars + (k === 1 ? 0 : pick([-1, 0, 0, 1]))))))))),
+      h('button', { class: 'btn or', onclick: () => studioRank(players, ch) }, 'Le classement 🏆')));
+    speak(describe(o));
+    setTimeout(() => { fanfare(); confetti(stars >= 4 ? 220 : 90); if (stars >= 4) wow(stars === 5 ? 'WOW !' : 'MAGNIFIQUE !'); }, 2400);
+  }
+  function studioRank(players, ch) {
+    const all = players.slice().sort((a, b) => b.score - a.score), place = all.findIndex(p => p.me) + 1;
+    S.studio.shows++; S.studio.best = Math.max(S.studio.best, players[0].score); if (place === 1) { S.studio.wins++; newSticker(); }
+    save(); confetti(place === 1 ? 260 : 100); wow(place === 1 ? 'VICTOIRE !' : place <= 3 ? 'PODIUM !' : 'BRAVO !');
+    render(h('div', { class: 'stage' }, h('h2', null, `🏆 Classement · ${ch.theme.e} ${ch.theme.fr}`),
+      h('div', { class: 'podium' }, all.slice(0, 3).map((p, i) => h('div', { class: 'pod p' + (i + 1) + (p.me ? ' me' : '') }, h('div', { class: 'pd', html: FA.doll(p.o) }), h('b', null, ['🥇', '🥈', '🥉'][i] + ' ' + p.name), h('span', null, p.score + ' pts')))),
+      h('div', { class: 'board' }, all.slice(3).map((p, i) => h('div', { class: 'brow' + (p.me ? ' me' : '') }, h('span', { class: 'pos' }, String(i + 4)), h('b', null, p.name), h('span', { class: 'pts' }, p.score)))),
+      h('div', { class: 'row' }, h('button', { class: 'btn or', onclick: () => studioDress(makeChallenge()) }, '🔁 Nouveau défi'), h('button', { class: 'btn', onclick: studioHome }, '👗 Studio'))));
+    speak(place === 1 ? 'Tu gagnes le défilé ! Bravo !' : `Tu es à la place numéro ${place}. Bravo !`);
   }
 
   // ───────── start ─────────
