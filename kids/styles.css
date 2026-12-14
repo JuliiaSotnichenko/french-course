@@ -248,3 +248,18 @@ h1, h2, h3 { margin: 0; line-height: 1.1; }
 .brow .pos { width: 40px; font-size: 28px; font-weight: 900; text-align: center; } .brow .av { font-size: 34px; } .brow b { flex: 1; } .brow .pts { font-weight: 900; }
 @keyframes slidein { from { opacity: 0; transform: translateX(-40px); } to { opacity: 1; } }
 .rankup { font-size: 30px; font-weight: 900; color: #7b4fd6; animation: pop .8s infinite; }
+
+/* La course du renard */
+.runner { position: relative; width: 100%; border-radius: 28px; overflow: hidden; box-shadow: var(--sh); touch-action: manipulation; -webkit-touch-callout: none; }
+.rcv { display: block; width: 100%; }
+.rhud { display: flex; gap: 8px; flex-wrap: wrap; }
+.rtip { position: absolute; bottom: 10px; left: 0; right: 0; text-align: center; color: #fff; font-weight: 800; font-size: 18px; text-shadow: 0 2px 4px rgba(0,0,0,.35); pointer-events: none; }
+.rov { position: absolute; inset: 0; background: rgba(40, 20, 0, .35); display: grid; place-items: center; padding: 14px; }
+.rov.hidden { display: none; }
+.rcard { background: #fff; border-radius: 28px; padding: 16px 20px; width: min(100%, 760px); max-height: 100%; overflow: auto; display: flex; flex-direction: column; gap: 10px; align-items: center; text-align: center; animation: pop .35s; }
+.rtitle { font-size: 26px; font-weight: 900; color: #7b4fd6; }
+.rcard .choice .pic { height: 110px; font-size: 84px; }
+.rcard .bigpic { width: min(30vw, 22vh, 180px); height: min(30vw, 22vh, 180px); font-size: min(22vw, 16vh, 130px); }
+.rcard .word { font-size: 44px; }
+.rcard.end .medal { font-size: 90px; }
+.rcard .medal.big, .rcard.end .medal { font-size: 90px; }

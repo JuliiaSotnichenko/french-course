@@ -276,6 +276,7 @@
   function home() {
     if (game) game = null;
     if (typeof arStop === 'function') { arStop(); AR = null; }
+    if (RUN) runStop();
     window.speechSynthesis && speechSynthesis.cancel();
     const plan = getPlan();
     const p = Math.round(100 * plan.done.length / plan.steps.length);
@@ -293,6 +294,7 @@
           h('div', { class: 'bar' }, h('i', { style: `width:${Math.round(100 * topicProgress(t))}%` })))))),
       h('div', { class: 'row' },
         h('button', { class: 'btn', onclick: parcours }, '🗺️ Mon parcours'),
+        h('button', { class: 'btn or', onclick: runner }, '🦊 La course'),
         h('button', { class: 'btn or', onclick: arenaLobby }, "🏟️ L'Arène"),
         h('button', { class: 'btn', onclick: () => startGame('daily', null) }, '🎲 Jeu surprise'),
         h('button', { class: 'btn', onclick: stickers }, `🌟 Mes autocollants (${S.stickers.length})`),
@@ -1042,6 +1044,185 @@
       st ? h('div', null, h('div', { class: 'q' }, 'Autocollant de champion !'), h('div', { class: 'newsticker' }, st)) : null,
       h('div', { class: 'row' }, h('button', { class: 'btn or', onclick: arenaStart }, '🔁 Rejouer'), h('button', { class: 'btn', onclick: arenaLobby }, "🏟️ L'Arène"), h('button', { class: 'btn', onclick: home }, '🏠'))));
     AR = null;
+  }
+
+  // ───────── La course du renard : the fox runs, tap to jump, magic gates ask a word ─────────
+  let RUN = null;
+  const BIOMES = [
+    { name: '🌲 La forêt', sky: ['#bfe8ff', '#eaf8ff'], hill: '#9fd48a', ground: '#6bb15a', deco: ['🌳', '🌲', '🌳'], obs: ['🪨', '🪵', '🍄'] },
+    { name: "🏫 L'école", sky: ['#ffe0bd', '#fff4e6'], hill: '#ffc58f', ground: '#d9824a', deco: ['🏫', '🏠', '🌳'], obs: ['🎒', '📚', '🪑'] },
+    { name: '🏖️ La plage', sky: ['#9fdcff', '#e3f6ff'], hill: '#7cc7e8', ground: '#f2d28b', deco: ['🌴', '⛱️', '⛵'], obs: ['🦀', '🪣', '🐚'] },
+    { name: '🌙 La nuit', sky: ['#28215a', '#4b3d8f'], hill: '#3b3275', ground: '#5c4a9e', deco: ['🌙', '✨', '🏰'], obs: ['🦇', '🪨', '🎃'] }
+  ];
+  function runStop() { if (RUN) { RUN.alive = false; cancelAnimationFrame(RUN.raf); document.removeEventListener('keydown', RUN.key); } RUN = null; }
+  function runner() {
+    runStop(); if (game) game = null; window.speechSynthesis && speechSynthesis.cancel();
+    S.runner = Object.assign({ best: 0, games: 0, gates: 0 }, S.runner || {});
+    const cv = h('canvas', { class: 'rcv' }), ov = h('div', { class: 'rov hidden' });
+    const hud = h('div', { class: 'rhud' });
+    const wrap = h('div', { class: 'runner' }, cv, ov, h('div', { class: 'rtip' }, '👆 Touche pour sauter · 2 fois = double saut'));
+    render(h('div', { class: 'gtop' }, h('button', { class: 'back', onclick: home, 'aria-label': 'Quitter' }, '✖️'), hud), wrap);
+    const dpr = devicePixelRatio || 1, W = wrap.clientWidth, H = Math.round(Math.min(innerHeight * 0.74, W * 0.72, 620));
+    wrap.style.height = H + 'px'; cv.width = W * dpr; cv.height = H * dpr; cv.style.height = H + 'px';
+    const c = cv.getContext('2d'); c.scale(dpr, dpr); c.textAlign = 'center'; c.textBaseline = 'middle';
+    const G = H * 0.8, FS = H * 0.15;                      // ground line, fox size
+    const R = RUN = {
+      alive: true, raf: 0, last: performance.now(), t: 0, paused: false, over: false,
+      fox: { x: W * 0.2, y: G, vy: 0, jumps: 0 }, speed: W * 0.36, dist: 0, hearts: 3, stars: 0, gates: 0, score: 0,
+      obs: [], items: [], deco: [], dust: [], gate: null, nextObs: 2.2, nextItem: 0.8, nextGate: 8, biome: 0, inv: 0, shake: 0, banner: { text: BIOMES[0].name, t: 2.2 }
+    };
+    for (let i = 0; i < 5; i++) R.deco.push({ x: Math.random() * W, e: pick(BIOMES[0].deco), s: 0.6 + Math.random() * 0.5 });
+    const drawHud = () => { hud.replaceChildren(h('div', { class: 'pill' }, '❤️'.repeat(R.hearts) + '🤍'.repeat(Math.max(0, 3 - R.hearts))), h('div', { class: 'pill' }, `⭐ ${R.stars}`), h('div', { class: 'pill' }, `🚪 ${R.gates}`), h('div', { class: 'pill score' }, `${Math.floor(R.score)} pts`)); };
+    drawHud();
+    const jump = () => {
+      if (R.paused || R.over) return;
+      const f = R.fox;
+      if (f.y >= G - 1) { f.vy = -H * 1.9; f.jumps = 1; tone([[520, .07], [780, .08]]); }
+      else if (f.jumps < 2) { f.vy = -H * 1.6; f.jumps = 2; tone([[700, .06], [990, .08]]); }
+    };
+    wrap.addEventListener('pointerdown', e => { if (!ov.contains(e.target)) { e.preventDefault(); jump(); } });
+    R.key = e => { if (e.code === 'Space' || e.key === 'ArrowUp') { e.preventDefault(); jump(); } };
+    document.addEventListener('keydown', R.key);
+
+    function spawnObs() { const b = BIOMES[R.biome % BIOMES.length]; R.obs.push({ x: W + 40, e: pick(b.obs), s: FS * (0.62 + Math.random() * 0.25), fly: b.obs[0] === '🦇' && Math.random() < .3 }); }
+    function spawnItems() {
+      const n = 3 + Math.floor(Math.random() * 3), hi = Math.random() < .5, heart = R.hearts < 3 && Math.random() < .12;
+      for (let i = 0; i < n; i++) R.items.push({ x: W + 40 + i * FS * 0.8, y: G - FS * (hi ? 1.9 + Math.sin(i / (n - 1) * Math.PI) * 0.9 : 0.55), e: heart && i === n - 1 ? '❤️' : '⭐' });
+    }
+    function hit() {
+      if (R.inv > 0) return;
+      R.hearts--; R.inv = 1.8; R.shake = 0.35; buzz(); drawHud();
+      if (R.hearts <= 0) gameOver();
+    }
+    function step(now) {
+      if (!R.alive) return;
+      const dt = Math.min(0.05, (now - R.last) / 1000); R.last = now;
+      if (!R.paused && !R.over) update(dt);
+      draw();
+      R.raf = requestAnimationFrame(step);
+    }
+    function update(dt) {
+      R.t += dt; R.dist += R.speed * dt; R.score += dt * 10; R.inv = Math.max(0, R.inv - dt); R.shake = Math.max(0, R.shake - dt);
+      if (R.banner) { R.banner.t -= dt; if (R.banner.t <= 0) R.banner = null; }
+      const f = R.fox; f.vy += H * 5.2 * dt; f.y += f.vy * dt; if (f.y >= G) { f.y = G; f.vy = 0; f.jumps = 0; }
+      const mv = R.speed * dt;
+      R.deco.forEach(d => { d.x -= mv * 0.35; if (d.x < -80) { d.x = W + 60 + Math.random() * 120; d.e = pick(BIOMES[R.biome % BIOMES.length].deco); } });
+      R.obs.forEach(o => o.x -= mv); R.items.forEach(o => o.x -= mv); if (R.gate) R.gate.x -= mv;
+      R.obs = R.obs.filter(o => o.x > -60); R.items = R.items.filter(o => o.x > -60 && !o.got);
+      if (f.y >= G - 1 && Math.random() < .5) R.dust.push({ x: f.x - FS * 0.3, y: G - 4, life: .4 });
+      R.dust.forEach(d => { d.life -= dt; d.x -= mv * .6; }); R.dust = R.dust.filter(d => d.life > 0);
+      if (!R.gate) {
+        R.nextObs -= dt; R.nextItem -= dt; R.nextGate -= dt;
+        if (R.nextGate <= 0) { R.gate = { x: W + 80 }; R.obs = R.obs.filter(o => o.x < W * 0.7); }
+        else {
+          if (R.nextObs <= 0) { spawnObs(); R.nextObs = (0.9 + Math.random() * 1.3) * (W * 0.42 / R.speed); }
+          if (R.nextItem <= 0) { spawnItems(); R.nextItem = 1.6 + Math.random() * 2; }
+        }
+      }
+      // collisions
+      const fx = f.x, fy = f.y - FS * 0.45, fr = FS * 0.26;
+      R.obs.forEach(o => { const oy = (o.fly ? G - FS * 1.5 : G - o.s * 0.42); if (Math.abs(o.x - fx) < fr + o.s * 0.3 && Math.abs(oy - fy) < fr + o.s * 0.32) hit(); });
+      R.items.forEach(o => { if (!o.got && Math.abs(o.x - fx) < fr + FS * 0.25 && Math.abs(o.y - fy) < fr + FS * 0.3) {
+        o.got = true; if (o.e === '❤️') { R.hearts = Math.min(3, R.hearts + 1); tone([[880, .1], [1175, .15]]); } else { R.stars++; R.score += 10; tone([[1320 + Math.random() * 200, .05]]); } drawHud(); } });
+      if (R.gate && R.gate.x <= fx + FS * 0.6) { R.paused = true; gateChallenge(); }
+      R.hudT = (R.hudT || 0) + dt; if (R.hudT > 0.25) { R.hudT = 0; drawHud(); }
+    }
+    function draw() {
+      const b = BIOMES[R.biome % BIOMES.length];
+      c.save();
+      if (R.shake > 0) c.translate((Math.random() - .5) * 12, (Math.random() - .5) * 8);
+      const g = c.createLinearGradient(0, 0, 0, G); g.addColorStop(0, b.sky[0]); g.addColorStop(1, b.sky[1]);
+      c.fillStyle = g; c.fillRect(-20, -20, W + 40, H + 40);
+      c.fillStyle = b.hill; const off = (R.dist * 0.15) % 400;
+      for (let x = -off - 200; x < W + 400; x += 400) { c.beginPath(); c.ellipse(x + 200, G + 10, 260, H * 0.32, 0, Math.PI, 0); c.fill(); }
+      c.fillStyle = '#000'; R.deco.forEach(d => { c.globalAlpha = .45; c.font = `${FS * d.s * 0.7}px system-ui`; c.fillText(d.e, d.x, G - FS * 0.9); }); c.globalAlpha = 1;
+      c.fillStyle = b.ground; c.fillRect(-20, G, W + 40, H - G + 20);
+      c.fillStyle = 'rgba(255,255,255,.25)'; const go = R.dist % 60; for (let x = -go; x < W; x += 60) c.fillRect(x, G + 8, 30, 5);
+      // gate
+      if (R.gate) { const gx = R.gate.x; c.fillStyle = '#7b4fd6'; c.fillRect(gx - FS * 0.7, G - FS * 2.6, FS * 0.25, FS * 2.6); c.fillRect(gx + FS * 0.45, G - FS * 2.6, FS * 0.25, FS * 2.6);
+        c.beginPath(); c.arc(gx, G - FS * 2.6, FS * 0.7, Math.PI, 0); c.lineWidth = FS * 0.25; c.strokeStyle = '#7b4fd6'; c.stroke();
+        c.fillStyle = 'rgba(255,210,31,.55)'; c.fillRect(gx - FS * 0.45, G - FS * 2.6, FS * 0.9, FS * 2.6);
+        c.fillStyle = '#fff'; c.font = `900 ${FS * 0.9}px system-ui`; c.fillText('?', gx, G - FS * 1.4); }
+      // items + obstacles
+      c.fillStyle = '#000'; R.items.forEach(o => { c.font = `${FS * 0.55}px system-ui`; c.fillText(o.e, o.x, o.y + Math.sin(R.t * 6 + o.x / 40) * 4); });
+      R.obs.forEach(o => { const oy = o.fly ? G - FS * 1.5 + Math.sin(R.t * 8) * 6 : G - o.s * 0.42; c.fillStyle = 'rgba(232,38,43,.18)'; c.beginPath(); c.ellipse(o.x, G + 3, o.s * 0.45, 6, 0, 0, 7); c.fill(); c.fillStyle = '#000'; c.font = `${o.s}px system-ui`; c.fillText(o.e, o.x, oy); });
+      R.dust.forEach(d => { c.globalAlpha = d.life * 2; c.fillStyle = '#fff'; c.beginPath(); c.arc(d.x, d.y, 5 * (1.4 - d.life), 0, 7); c.fill(); }); c.globalAlpha = 1;
+      // fox
+      const f = R.fox; if (!(R.inv > 0 && Math.floor(R.t * 12) % 2)) {
+        const bob = f.y >= G - 1 ? Math.abs(Math.sin(R.t * 14)) * FS * 0.08 : 0, tilt = f.y < G - 1 ? -0.25 : Math.sin(R.t * 14) * 0.06;
+        c.save(); c.translate(f.x, f.y - FS * 0.45 - bob); c.rotate(tilt); c.scale(-1, 1); c.fillStyle = '#000'; c.font = `${FS}px system-ui`; c.fillText('🦊', 0, 0); c.restore();
+        c.fillStyle = 'rgba(0,0,0,.12)'; c.beginPath(); c.ellipse(f.x, G + 4, FS * 0.35 * (1 - (G - f.y) / (H * 1.2)), 5, 0, 0, 7); c.fill(); }
+      if (R.banner) { c.globalAlpha = Math.min(1, R.banner.t * 2); c.fillStyle = 'rgba(255,255,255,.9)'; const bw = Math.min(W - 40, 420); c.fillRect(W / 2 - bw / 2, H * 0.12, bw, FS * 0.8);
+        c.fillStyle = '#e86f00'; c.font = `900 ${FS * 0.45}px ui-rounded, system-ui`; c.fillText(R.banner.text, W / 2, H * 0.12 + FS * 0.4); c.globalAlpha = 1; }
+      c.restore();
+    }
+    function gateChallenge() {
+      speechSynthesis && speechSynthesis.cancel();
+      const w = pickWeighted(CURR, 1)[0];
+      const kinds = ['listen', 'read', 'listen'];
+      if (w.kind === 'noun') kinds.push('article');
+      if (w.fr.length <= 7 && /^[\p{L}]+$/u.test(w.fr)) kinds.push('spell', 'spell');
+      const k = pick(kinds); let tries = 0;
+      const close = ok => {
+        if (ok) { R.gates++; R.score += tries ? 50 : 100; confetti(90); if (R.gates % 3 === 0) wow(pick(WOWS)); }
+        R.gate = null; R.nextGate = 11 + Math.random() * 4; R.speed *= 1.05; R.nextObs = 1.2;
+        if (R.gates && R.gates % 2 === 0 && ok) { R.biome++; R.banner = { text: BIOMES[R.biome % BIOMES.length].name, t: 2.4 }; }
+        drawHud();
+        setTimeout(() => { ov.classList.add('hidden'); ov.replaceChildren(); R.paused = false; R.last = performance.now(); }, ok ? 800 : 1500);
+      };
+      const result = (ok, msgEl) => {
+        award(w.id, ok ? 1 : -1); srsUpdate(w.id, ok);
+        if (ok) { ding(); if (countCorrect()) newSticker(); msgEl.className = 'feedback ok'; msgEl.textContent = 'La porte s’ouvre ! ' + pick(PRAISE); speak(label(w)); close(true); return true; }
+        buzz(); tries++; save();
+        if (tries < 2) { msgEl.className = 'feedback no'; msgEl.textContent = 'Essaie encore ! 🔁'; return false; }
+        msgEl.className = 'feedback no'; msgEl.textContent = 'C’était : ' + label(w); speak(label(w)); close(false); return true;
+      };
+      const fb = h('div', { class: 'feedback' });
+      let body;
+      if (k === 'listen' || k === 'read') {
+        const items = shuffle([w, ...distractors(w, 3)]);
+        const btns = items.map(x => h('button', { class: 'choice', onclick: e => { if (fb.dataset.done) return; const ok = x === w; if (ok) e.currentTarget.classList.add('ok'); else e.currentTarget.classList.add('no'); if (result(ok, fb)) { fb.dataset.done = 1; btns[items.indexOf(w)].classList.add('ok'); } } }, picEl(x)));
+        body = [h('div', { class: 'q' }, k === 'listen' ? '👂 Écoute et touche la bonne image' : '👀 Lis et touche la bonne image'),
+          k === 'listen' ? h('div', { class: 'audio' }, sayBtn(label(w)), sayBtn(label(w), true)) : h('div', { class: 'word' }, label(w)),
+          h('div', { class: 'choices pics' }, btns)];
+        if (k === 'listen') setTimeout(() => speak(label(w)), 200);
+      } else if (k === 'article') {
+        const btns = ['un', 'une'].map(a => h('button', { class: 'choice', onclick: e => { if (fb.dataset.done) return; const ok = (a === 'une') === (w.g === 'f'); e.currentTarget.classList.add(ok ? 'ok' : 'no'); if (result(ok, fb)) fb.dataset.done = 1; } }, a + ' …'));
+        body = [h('div', { class: 'q' }, '🤔 un ou une ?'), picEl(w, 'bigpic'), h('div', { class: 'word' }, '… ' + w.fr), h('div', { class: 'choices' }, btns)];
+      } else {
+        const chars = [...w.fr]; let pos = 0, miss = 0;
+        const slots = chars.map(() => h('div', { class: 'slot' }));
+        const tiles = shuffle(chars.concat(shuffle([...'aeiourstnl'].filter(x => !chars.includes(x))).slice(0, 2)));
+        const te = tiles.map(ch => h('button', { class: 'ltile', onclick: e => {
+          if (fb.dataset.done) return; const el = e.currentTarget;
+          if (ch === chars[pos]) { slots[pos].textContent = ch; el.classList.add('used'); pos++; tone([[660 + pos * 40, .06]]); slots.forEach((s, i) => s.classList.toggle('cur', i === pos));
+            if (pos >= chars.length) { fb.dataset.done = 1; tries = miss > 2 ? 1 : 0; result(true, fb); } }
+          else { miss++; el.classList.remove('no'); void el.offsetWidth; el.classList.add('no'); buzz(); if (miss >= 2) { const t = te.find((t, i) => tiles[i] === chars[pos] && !t.classList.contains('used')); t && t.classList.add('help'); } }
+        } }, ch));
+        body = [h('div', { class: 'q' }, '🔤 Écris le mot pour ouvrir la porte'), picEl(w, 'bigpic'), h('div', { class: 'audio' }, sayBtn(label(w))),
+          h('div', { class: 'slots' }, w.kind === 'noun' ? h('span', { class: 'art' }, w.art) : null, slots), h('div', { class: 'tiles' }, te)];
+        slots[0].classList.add('cur'); setTimeout(() => speak(label(w)), 200);
+      }
+      ov.replaceChildren(h('div', { class: 'rcard' }, h('div', { class: 'rtitle' }, '🚪 Porte magique !'), ...body, fb));
+      ov.classList.remove('hidden');
+    }
+    function gameOver() {
+      R.over = true; const best = Math.floor(R.score) > S.runner.best; S.runner.games++; S.runner.gates += R.gates;
+      if (best) S.runner.best = Math.floor(R.score);
+      save(); fanfare(); confetti(best ? 260 : 120); wow(best ? 'RECORD !' : 'BRAVO !');
+      ov.replaceChildren(h('div', { class: 'rcard end' }, h('div', { class: 'medal' }, best ? '🏆' : '🦊'), h('h2', null, best ? 'Nouveau record !' : 'Bien couru !'),
+        h('div', { class: 'q' }, `${Math.floor(R.score)} points · ⭐ ${R.stars} · 🚪 ${R.gates}`), h('div', { class: 'sub' }, `Record : ${S.runner.best}`),
+        h('div', { class: 'row' }, h('button', { class: 'btn or', onclick: runner }, '🔁 Rejouer'), h('button', { class: 'btn', onclick: home }, '🏠 Accueil'))));
+      ov.classList.remove('hidden');
+      speak(best ? 'Nouveau record ! Bravo !' : 'Bien couru !');
+    }
+    if (location.hash === '#debug') window.__run = R;
+    R.paused = true;
+    ov.replaceChildren(h('div', { class: 'rcard' }, h('div', { class: 'medal big' }, '🦊'), h('h2', null, 'La course du renard'),
+      h('div', { class: 'q' }, '👆 Touche l’écran pour sauter par-dessus les obstacles.'), h('div', { class: 'sub' }, '⭐ Attrape les étoiles · 🚪 Devant la porte magique, trouve le bon mot !'),
+      h('button', { class: 'btn or play', onclick: () => { ov.classList.add('hidden'); R.paused = false; R.last = performance.now(); speak('Cours, petit renard !'); } }, '▶️ GO !')));
+    ov.classList.remove('hidden');
+    R.raf = requestAnimationFrame(step);
   }
 
   // ───────── start ─────────
