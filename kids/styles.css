@@ -203,3 +203,48 @@ h1, h2, h3 { margin: 0; line-height: 1.1; }
 .pday .dw { display: flex; gap: 8px; flex-wrap: wrap; flex: 1; }
 .pday .mini { box-shadow: none; background: #fff7ee; min-width: 100px; }
 .mic-s.on { background: var(--rd); box-shadow: 0 5px 0 #9b1517; animation: pulse 1s infinite; }
+
+/* L'Arène */
+.arena-lobby { gap: 12px; }
+.me-av { font-size: 110px; animation: bob 2.4s ease-in-out infinite; }
+.arena-lobby h2 { font-size: 34px; color: var(--or-d); }
+.bar.xp { width: min(100%, 520px); height: 18px; }
+.bar.xp i { background: linear-gradient(90deg, #7b4fd6, #2f62c8); }
+.avs { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.avs button { font-size: 40px; width: 64px; height: 64px; border-radius: 18px; background: #fff7ee; border: 3px solid transparent; }
+.avs button.on { border-color: var(--or); background: var(--or-l); }
+.rounds-info { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; width: 100%; max-width: 760px; }
+.rounds-info div { background: #fff7ee; border-radius: 20px; padding: 12px; font-size: 40px; }
+.rounds-info b { display: block; font-size: 22px; } .rounds-info span { display: block; font-size: 15px; color: var(--mut); font-weight: 600; }
+.btn.play { font-size: 34px; padding: 18px 60px; border-radius: 28px; animation: nudge 1.4s ease-in-out infinite; }
+.arena-intro .medal { font-size: 120px; } .arena-intro h2 { font-size: 48px; color: var(--or-d); }
+.count { font-size: 110px; font-weight: 900; color: var(--bl); animation: pop .8s infinite; }
+.timer.hurry { background: var(--rd); color: #fff; animation: pop .5s infinite; }
+.pill.combo { background: var(--or); color: #fff; }
+.gtop { flex-wrap: wrap; }
+.choice { position: relative; }
+.floatpts { position: absolute; top: 0; left: 50%; transform: translateX(-50%); font-size: 34px; font-weight: 900; color: var(--gr); animation: floatup .9s ease-out forwards; pointer-events: none; }
+.slots { position: relative; }
+@keyframes floatup { to { transform: translate(-50%, -70px); opacity: 0; } }
+.defile { display: flex; gap: 24px; align-items: center; justify-content: center; flex-wrap: wrap; }
+.doll { width: min(36vw, 210px); height: min(52vw, 330px); background: radial-gradient(circle at 50% 30%, #fff3e3, #ffd9b3); border-radius: 26px; padding: 10px; }
+.doll svg { width: 100%; height: 100%; }
+.doll.walk { animation: walk 1.2s ease-in-out 2; }
+@keyframes walk { 25% { transform: translateX(-14px) rotate(-3deg); } 75% { transform: translateX(14px) rotate(3deg); } }
+.clines { display: flex; flex-direction: column; gap: 10px; text-align: left; }
+.cline { font-size: 26px; font-weight: 800; padding: 10px 14px; border-radius: 16px; background: #fff7ee; display: flex; gap: 10px; align-items: center; opacity: .55; }
+.cline.cur { opacity: 1; outline: 4px solid var(--or); } .cline.ok { opacity: 1; background: #e6f7e9; } .cline.no { opacity: 1; background: #fde8e8; }
+.mini-say { font-size: 22px; }
+.swatches { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; max-width: 700px; }
+.swatches button { width: 70px; height: 70px; border-radius: 50%; border: 4px solid #fff; box-shadow: 0 4px 0 rgba(0,0,0,.18), 0 0 0 2px #e5d3bf; }
+.swatches button:active { transform: scale(.9); }
+.judges { display: flex; gap: 18px; justify-content: center; }
+.judge { background: #fff7ee; border-radius: 18px; padding: 8px 12px; text-align: center; }
+.judge span { font-size: 44px; display: block; } .judge b { display: block; font-size: 20px; opacity: 0; animation: reveal .4s forwards; }
+@keyframes reveal { from { opacity: 0; transform: scale(.3); } to { opacity: 1; transform: scale(1); } }
+.board { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 560px; }
+.brow { display: flex; align-items: center; gap: 12px; background: #fff7ee; border-radius: 18px; padding: 10px 16px; font-size: 22px; opacity: 0; animation: slidein .4s forwards; }
+.brow.me { background: linear-gradient(135deg, #ffa53f, #ff7a00); color: #fff; transform: scale(1.03); }
+.brow .pos { width: 40px; font-size: 28px; font-weight: 900; text-align: center; } .brow .av { font-size: 34px; } .brow b { flex: 1; } .brow .pts { font-weight: 900; }
+@keyframes slidein { from { opacity: 0; transform: translateX(-40px); } to { opacity: 1; } }
+.rankup { font-size: 30px; font-weight: 900; color: #7b4fd6; animation: pop .8s infinite; }
