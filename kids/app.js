@@ -9,7 +9,10 @@
 
   // ───────── saved progress (this device only) ─────────
   const KEY = 'motsMagiques.v1';
-  const today = () => new Date().toISOString().slice(0, 10);
+  const pad2 = n => String(n).padStart(2, '0');
+  const ymd = dt => `${dt.getFullYear()}-${pad2(dt.getMonth() + 1)}-${pad2(dt.getDate())}`;
+  const today = () => ymd(new Date());
+  const yesterday = () => { const d = new Date(); d.setDate(d.getDate() - 1); return ymd(d); };
   let S;
   try { S = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { S = {}; }
   S = Object.assign({ pts: {}, stickers: [], correct: 0, days: {}, streak: 0, last: '', set: {}, srs: {}, plan: null, daysDone: 0 }, S);
@@ -25,7 +28,7 @@
     const d = today();
     S.days[d] = (S.days[d] || 0) + 1;
     if (S.last !== d) {
-      const y = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
+      const y = yesterday();
       S.streak = S.last === y ? S.streak + 1 : 1; S.last = d;
     }
     S.correct++;
@@ -94,7 +97,7 @@
     if (p.steps[i].k === 'learn') p.fresh.forEach(id => srsIntroduce(BYID[id]));
     if (!p.done.includes(i)) p.done.push(i);
     if (!p.finished && p.done.length >= p.steps.length) {
-      p.finished = true; S.daysDone++;
+      p.finished = true; S.daysDone++; S.goal = S.goal || {}; S.goal[today()] = 1;
       const st = newSticker(); save();
       return planDone(st);
     }
@@ -282,26 +285,100 @@
     const plan = getPlan();
     const p = Math.round(100 * plan.done.length / plan.steps.length);
     const name = S.set.name ? ', ' + S.set.name : '';
+    const streakOn = S.streak > 1 && S.last >= yesterday();
+    const hint = (de, uk) => S.set.hint === 'de' ? de : S.set.hint === 'uk' ? uk : '';
+    const GAMES4 = [
+      ['studio', '👗', 'Le Studio', hint('Mode & Kleider', 'Мода й одяг'), studioHome],
+      ['course', '🦊', 'La course', hint('Lauf & Wörter', 'Біг і слова'), runner],
+      ['arene', '🏟️', "L'Arène", hint('Spiel gegen andere', 'Гра з іншими'), arenaLobby],
+      ['surprise', '🎲', 'Jeu surprise', hint('Überraschung!', 'Сюрприз!'), () => startGame('daily', null)]];
     render(
       h('div', { class: 'hello' }, h('div', { class: 'logo' }, '🦊'),
-        h('div', null, h('h1', null, 'Coucou' + name + ' !'), h('div', { class: 'sub' }, S.streak > 1 && S.last >= new Date(Date.now() - 864e5).toISOString().slice(0, 10) ? `🔥 ${S.streak} jours de suite` : 'On joue en français ?'))),
-      h('button', { class: 'daily', onclick: planScreen },
+        h('div', { style: 'flex:1' }, h('h1', null, 'Coucou' + name + ' !'), h('div', { class: 'sub' }, streakOn ? `🔥 ${S.streak} jours de suite` : 'On joue en français ?')),
+        h('button', { class: 'gear', onclick: settings, 'aria-label': 'Réglages' }, '⚙️')),
+      h('div', { class: 'top2' }, h('button', { class: 'daily', onclick: planScreen },
         h('div', { class: 'ring', style: `--p:${p}` }, h('span', null, plan.finished ? '🏆' : '⭐')),
         h('div', null, h('div', { class: 'big' }, plan.finished ? 'Plan du jour fini ! 🎉' : `Plan du jour · Jour ${plan.day}`),
-          h('div', { class: 'sub' }, S.set.hint === 'uk' ? 'План на сьогодні · ' : S.set.hint === 'de' ? 'Tagesplan · ' : '', `${plan.done.length} / ${plan.steps.length} ✓ · ${plan.fresh.length} nouveaux mots · ${plan.review.length} à revoir`))),
+          h('div', { class: 'sub' }, hint('Tagesplan · ', 'План на сьогодні · '), `${plan.done.length} / ${plan.steps.length} ✓ · ${plan.fresh.length} nouveaux mots · ${plan.review.length} à revoir`))),
+      weekStrip()),
+      h('h2', { class: 'sec' }, '🎮 Les jeux'),
+      h('div', { class: 'games4' }, GAMES4.map(([k, e, t, sub, fn]) => h('button', { class: 'g4 ' + k, onclick: fn },
+        h('span', { class: 'e' }, e), h('b', null, t), sub ? h('span', { class: 'gs' }, sub) : null))),
+      h('h2', { class: 'sec' }, '📚 Mes mots'),
       h('div', { class: 'grid' }, TOPICS.map(t => h('button', { class: 'tile', onclick: () => topic(t.id) },
         h('div', { class: 'ic', html: picHtml({ pic: t.icon, kind: 'x' }) }),
         h('div', { style: 'flex:1' }, h('h3', null, t.fr), hintOf(t) ? h('div', { class: 'sub' }, hintOf(t)) : null,
           h('div', { class: 'bar' }, h('i', { style: `width:${Math.round(100 * topicProgress(t))}%` })))))),
-      h('div', { class: 'row' },
+      h('div', { class: 'row three' },
+        h('button', { class: 'btn', onclick: () => calendar(0) }, '📅 Calendrier'),
         h('button', { class: 'btn', onclick: parcours }, '🗺️ Mon parcours'),
-        h('button', { class: 'btn or', onclick: studioHome }, '👗 Le Studio'),
-        h('button', { class: 'btn or', onclick: runner }, '🦊 La course'),
-        h('button', { class: 'btn or', onclick: arenaLobby }, "🏟️ L'Arène"),
-        h('button', { class: 'btn', onclick: () => startGame('daily', null) }, '🎲 Jeu surprise'),
-        h('button', { class: 'btn', onclick: stickers }, `🌟 Mes autocollants (${S.stickers.length})`),
-        h('button', { class: 'btn', onclick: settings }, '⚙️ Réglages'))
+        h('button', { class: 'btn', onclick: stickers }, `🌟 Autocollants (${S.stickers.length})`))
     );
+  }
+
+  // ───────── calendar ─────────
+  const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+  const WD = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+  const firstDay = () => Object.keys(S.days).filter(d => S.days[d] > 0).sort()[0] || today();
+  function dayState(d) {
+    const t = today();
+    if (S.days[d] > 0) return (S.goal && S.goal[d]) || S.days[d] >= DAY_GOAL ? 'super' : 'star';
+    if (d === t) return 'today';
+    if (d > t) return 'future';
+    if (d >= firstDay()) return 'rest';
+    return 'before';
+  }
+  const DAYICON = { super: '🌟', star: '⭐', today: '🎯', rest: '☁️', future: '', before: '' };
+  function bestStreak() {
+    const ds = Object.keys(S.days).filter(d => S.days[d] > 0).sort();
+    let best = 0, cur = 0, prev = null;
+    ds.forEach(d => {
+      const dt = new Date(d + 'T12:00:00'); dt.setDate(dt.getDate() - 1);
+      cur = prev === ymd(dt) ? cur + 1 : 1; prev = d; best = Math.max(best, cur);
+    });
+    return best;
+  }
+  function weekStrip() {
+    const now = new Date(); const cells = [];
+    for (let i = 6; i >= 0; i--) {
+      const dt = new Date(now); dt.setDate(now.getDate() - i); const d = ymd(dt); const st = dayState(d);
+      cells.push(h('div', { class: 'wd ' + st + (d === today() ? ' now' : '') }, h('small', null, WD[(dt.getDay() + 6) % 7]), h('b', null, String(dt.getDate())), h('span', null, DAYICON[st] || '·')));
+    }
+    const n = cells.filter((c, i) => /star|super/.test(c.className)).length;
+    return h('button', { class: 'week', onclick: () => calendar(0) },
+      h('div', { class: 'wk-h' }, h('b', null, '📅 Mes 7 jours'), h('span', { class: 'sub' }, n === 1 ? '1 étoile ⭐' : `${n} étoiles ⭐`)),
+      h('div', { class: 'wk' }, cells));
+  }
+  function calendar(off) {
+    const now = new Date(); const m0 = new Date(now.getFullYear(), now.getMonth() + off, 1);
+    const y = m0.getFullYear(), m = m0.getMonth(); const nDays = new Date(y, m + 1, 0).getDate();
+    const lead = (m0.getDay() + 6) % 7; const cells = [];
+    for (let i = 0; i < lead; i++) cells.push(h('div', { class: 'cd empty' }));
+    let stars = 0, supers = 0;
+    for (let k = 1; k <= nDays; k++) {
+      const d = `${y}-${pad2(m + 1)}-${pad2(k)}`; const st = dayState(d);
+      if (st === 'star' || st === 'super') stars++; if (st === 'super') supers++;
+      cells.push(h('div', { class: 'cd ' + st + (d === today() ? ' now' : '') }, h('b', null, String(k)), h('span', null, DAYICON[st])));
+    }
+    const todayDone = S.days[today()] > 0;
+    const hint = (de, uk) => S.set.hint === 'de' ? de : S.set.hint === 'uk' ? uk : '';
+    render(topBar('Mon calendrier', home, h('div', { class: 'pill' }, `⭐ ${stars}`)),
+      h('div', { class: 'cal-wrap' }, h('div', { class: 'cal' },
+        h('div', { class: 'cal-h' },
+          h('button', { class: 'arrow', onclick: () => calendar(off - 1), 'aria-label': 'Mois précédent' }, '◀'),
+          h('h2', null, MONTHS[m] + ' ' + y),
+          h('button', { class: 'arrow', onclick: () => calendar(off + 1), 'aria-label': 'Mois suivant', disabled: off >= 0 ? '' : null }, '▶')),
+        h('div', { class: 'cal-g' }, WD.map(w => h('div', { class: 'cw' }, w)), cells)),
+      h('div', { class: 'cal-side' }, h('div', { class: 'cal-stats' },
+        h('div', { class: 'cs' }, h('b', null, String(stars)), h('span', null, 'jours avec ⭐'), hint('Tage mit Stern', 'днів із зіркою') ? h('small', null, hint('Tage mit Stern', 'днів із зіркою')) : null),
+        h('div', { class: 'cs' }, h('b', null, String(supers)), h('span', null, 'super jours 🌟'), hint('Tagesplan geschafft', 'план виконано') ? h('small', null, hint('Tagesplan geschafft', 'план виконано')) : null),
+        h('div', { class: 'cs' }, h('b', null, String(bestStreak())), h('span', null, 'record de suite 🔥'), hint('Tage hintereinander', 'днів поспіль') ? h('small', null, hint('Tage hintereinander', 'днів поспіль')) : null)),
+      h('div', { class: 'legend' },
+        h('span', null, '⭐ j’ai joué'), h('span', null, '🌟 plan du jour fini'), h('span', null, '☁️ jour de repos'), h('span', null, '🎯 aujourd’hui')),
+      off === 0 ? h('div', { class: 'cal-msg' }, todayDone
+        ? h('div', null, h('b', null, 'Bravo ! Ton étoile d’aujourd’hui brille ⭐'), h('div', { class: 'sub' }, hint('Super gemacht!', 'Чудова робота!')))
+        : h('div', null, h('b', null, 'Ton étoile t’attend aujourd’hui ! ✨'), h('div', { class: 'sub' }, 'Un petit jeu et elle s’allume.'),
+          h('button', { class: 'btn or', style: 'margin-top:12px', onclick: planScreen }, '⭐ Plan du jour'))) : null)));
   }
 
   function topic(id) {
