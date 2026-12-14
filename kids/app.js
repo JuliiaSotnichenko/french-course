@@ -275,6 +275,7 @@
   // ───────── screens ─────────
   function home() {
     if (game) game = null;
+    if (typeof arStop === 'function') { arStop(); AR = null; }
     window.speechSynthesis && speechSynthesis.cancel();
     const plan = getPlan();
     const p = Math.round(100 * plan.done.length / plan.steps.length);
@@ -292,6 +293,7 @@
           h('div', { class: 'bar' }, h('i', { style: `width:${Math.round(100 * topicProgress(t))}%` })))))),
       h('div', { class: 'row' },
         h('button', { class: 'btn', onclick: parcours }, '🗺️ Mon parcours'),
+        h('button', { class: 'btn or', onclick: arenaLobby }, "🏟️ L'Arène"),
         h('button', { class: 'btn', onclick: () => startGame('daily', null) }, '🎲 Jeu surprise'),
         h('button', { class: 'btn', onclick: stickers }, `🌟 Mes autocollants (${S.stickers.length})`),
         h('button', { class: 'btn', onclick: settings }, '⚙️ Réglages'))
@@ -834,6 +836,212 @@
       h('div', { class: 'chips' }, frames.map(f => h('button', { onclick: () => speak(f) }, f))),
       h('div', { class: 'row', style: 'justify-content:center;margin:0' }, h('button', { class: 'btn bl', onclick: () => speak(model) }, '💡 Exemple')),
       ...micUI(r, alts => { const ok = heardWord(a.fr, alts) || heardWord(b.fr, alts); if (ok) award('raconte', 2); return ok; }, "✔️ J'ai raconté"));
+  }
+
+  // ───────── L'Arène : 3 quick rounds against 5 players, scores, ranking, ranks ─────────
+  const RANKS = [[0, '🥉 Bronze'], [400, '🥈 Argent'], [1200, '🥇 Or'], [2500, '💠 Platine'], [4500, '💎 Diamant'], [7500, '👑 Légende']];
+  const rankOf = xp => { let i = 0; RANKS.forEach((r, j) => { if (xp >= r[0]) i = j; }); return i; };
+  const AVATARS = ['🦊', '🐱', '🐼', '🦄', '🐸', '🐯', '🐰', '🐨', '🐧', '🦁'];
+  const BOTS = [['Léo', '🐶'], ['Emma', '🐰'], ['Noah', '🐸'], ['Chloé', '🐱'], ['Hugo', '🐻'], ['Jade', '🦋'], ['Lucas', '🐵'], ['Inès', '🦄'], ['Tom', '🐯'], ['Zoé', '🐨']];
+  let AR = null;            // the running match
+  function arenaState() { S.arena = Object.assign({ xp: 0, wins: 0, games: 0, best: 0, avatar: '🦊', podiums: 0 }, S.arena || {}); return S.arena; }
+  function arStop() { if (AR) { clearInterval(AR.tick); clearTimeout(AR.to); } }
+  function arenaLobby() {
+    arStop(); AR = null; window.speechSynthesis && speechSynthesis.cancel();
+    const A = arenaState(), ri = rankOf(A.xp), next = RANKS[ri + 1];
+    const pct = next ? Math.round(100 * (A.xp - RANKS[ri][0]) / (next[0] - RANKS[ri][0])) : 100;
+    render(topBar("L'Arène", home, h('div', { class: 'pill' }, RANKS[ri][1])),
+      h('div', { class: 'stage arena-lobby' },
+        h('div', { class: 'me-av' }, A.avatar), h('h2', null, (S.set.name || 'Toi') + ' · ' + RANKS[ri][1]),
+        h('div', { class: 'bar xp' }, h('i', { style: `width:${pct}%` })),
+        h('div', { class: 'sub' }, next ? `${A.xp} / ${next[0]} XP → ${next[1]}` : `${A.xp} XP · rang maximum !`),
+        h('div', { class: 'avs' }, AVATARS.map(a => h('button', { class: a === A.avatar ? 'on' : '', onclick: () => { A.avatar = a; save(); arenaLobby(); } }, a))),
+        h('div', { class: 'rounds-info' },
+          h('div', null, '⚡', h('b', null, 'Éclair'), h('span', null, 'Touche la bonne image, vite !')),
+          h('div', null, '👗', h('b', null, 'Défilé'), h('span', null, 'Habille la star avec les bonnes couleurs')),
+          h('div', null, '🔤', h('b', null, 'Mot mystère'), h('span', null, 'Écris le mot avec les lettres'))),
+        h('button', { class: 'btn or play', onclick: arenaStart }, '▶️ JOUER'),
+        h('div', { class: 'sub' }, `🏆 Victoires : ${A.wins} · 🎖️ Podiums : ${A.podiums} · ⭐ Record : ${A.best}`)));
+  }
+  function arenaStart() {
+    const A = arenaState();
+    const bots = shuffle(BOTS).slice(0, 5).map(([n, e]) => ({ name: n, av: e, score: 0, skill: 0.6 + Math.random() * 0.6 + Math.min(rankOf(A.xp), 5) * 0.03 }));
+    AR = { round: 0, me: { name: S.set.name || 'Toi', av: A.avatar, score: 0, me: true }, bots, tick: null, to: null };
+    arenaIntro();
+  }
+  const ROUNDS_AR = [
+    { k: 'eclair', icon: '⚡', name: 'Éclair', secs: 30 },
+    { k: 'defile', icon: '👗', name: 'Défilé', secs: 45 },
+    { k: 'mystere', icon: '🔤', name: 'Mot mystère', secs: 40 }
+  ];
+  function arenaIntro() {
+    const R = ROUNDS_AR[AR.round];
+    render(h('div', { class: 'stage arena-intro' }, h('div', { class: 'sub' }, `Manche ${AR.round + 1} / 3`), h('div', { class: 'medal' }, R.icon), h('h2', null, R.name),
+      h('div', { class: 'count' }, '3')));
+    speak(`Manche ${AR.round + 1} : ${R.name} !`);
+    let n = 3; const c = app.querySelector('.count');
+    AR.tick = setInterval(() => { n--; tone([[n ? 523 : 1047, .15]]); if (n > 0) c.textContent = n; else { clearInterval(AR.tick); c.textContent = 'GO !'; AR.to = setTimeout(arenaRound, 500); } }, 800);
+  }
+  function arenaRound() {
+    const R = ROUNDS_AR[AR.round];
+    AR.rs = 0; AR.combo = 0; AR.left = R.secs; AR.end = Date.now() + R.secs * 1000;
+    AR.tick = setInterval(() => {
+      AR.left = Math.max(0, Math.ceil((AR.end - Date.now()) / 1000));
+      const t = app.querySelector('.timer'); if (t) { t.textContent = '⏱ ' + AR.left; t.classList.toggle('hurry', AR.left <= 5); }
+      if (AR.left <= 0) { clearInterval(AR.tick); clearTimeout(AR.to); arenaRoundEnd(); }
+    }, 250);
+    ({ eclair: arEclair, defile: arDefile, mystere: arMystere })[R.k]();
+  }
+  function arShell(...kids) {
+    const R = ROUNDS_AR[AR.round];
+    render(h('div', { class: 'gtop' }, h('button', { class: 'back', onclick: arenaLobby, 'aria-label': 'Quitter' }, '✖️'),
+      h('div', { class: 'pill' }, `${R.icon} ${AR.round + 1}/3`), h('div', { class: 'timer pill' }, '⏱ ' + AR.left),
+      h('div', { class: 'pill score' }, `⭐ ${AR.me.score + AR.rs}`), AR.combo > 1 ? h('div', { class: 'pill combo' }, `🔥 x${Math.min(AR.combo, 5)}`) : null),
+      h('div', { class: 'stage' }, ...kids));
+  }
+  function arGain(base, ok, w) {
+    if (w) { award(w.id, ok ? 1 : -1); srsUpdate(w.id, ok); }
+    if (ok) {
+      AR.combo++; const pts = base * Math.min(AR.combo, 5); AR.rs += pts; ding();
+      if (AR.combo % 4 === 0) { wow(pick(WOWS)); confetti(80); } else confetti(20);
+      if (countCorrect()) newSticker();
+      return pts;
+    }
+    AR.combo = 0; buzz(); save(); return 0;
+  }
+  const floatPts = (el, txt) => { const f = h('div', { class: 'floatpts' }, txt); el.append(f); setTimeout(() => f.remove(), 900); };
+  // Round 1: listen or read, tap the picture
+  function arEclair() {
+    if (AR.left <= 0) return;
+    const w = pickWeighted(CURR, 1)[0], items = shuffle([w, ...distractors(w, 3)]), mode = Math.random() < .5 ? 'listen' : 'read';
+    let done = false;
+    const btns = items.map(x => h('button', { class: 'choice', onclick: e => {
+      if (done) return; done = true;
+      const ok = x === w, pts = arGain(100, ok, w);
+      btns[items.indexOf(w)].classList.add('ok'); if (!ok) e.currentTarget.classList.add('no');
+      if (ok) floatPts(e.currentTarget, '+' + pts);
+      AR.to = setTimeout(arEclair, ok ? 450 : 1100);
+    } }, picEl(x)));
+    arShell(h('div', { class: 'q' }, mode === 'listen' ? '👂 Écoute !' : '👀 Lis !'),
+      mode === 'listen' ? h('div', { class: 'audio' }, sayBtn(label(w))) : h('div', { class: 'word' }, label(w)),
+      h('div', { class: 'choices pics' }, btns));
+    if (mode === 'listen') speak(label(w));
+  }
+  // Round 2: the fashion show
+  const CLOTHES = [
+    { id: 'chapeau', fr: 'Le chapeau', g: 'm', pl: false, de: 'der Hut', uk: 'капелюх' },
+    { id: 'robe', fr: 'La robe', g: 'f', pl: false, de: 'das Kleid', uk: 'сукня' },
+    { id: 'chaussures', fr: 'Les chaussures', g: 'f', pl: true, de: 'die Schuhe', uk: 'туфлі' }
+  ];
+  const colWord = (c, it) => { let x = it.g === 'f' ? c.fem : c.fr; if (it.pl && !/[sx]$/.test(x) && x !== 'orange') x += 's'; return x; };
+  function doll(col) {
+    const c = k => col[k] || '#eee';
+    return `<svg viewBox="0 0 120 200" xmlns="http://www.w3.org/2000/svg">
+      <ellipse cx="60" cy="194" rx="34" ry="4" fill="rgba(0,0,0,.12)"/>
+      <path d="M38 40 Q60 6 82 40 L84 70 Q60 80 36 70 Z" fill="#6b3d1f"/>
+      <circle cx="60" cy="48" r="20" fill="#f6c9a5"/>
+      <circle cx="53" cy="47" r="2.4" fill="#3a2a1d"/><circle cx="67" cy="47" r="2.4" fill="#3a2a1d"/>
+      <path d="M53 56 Q60 62 67 56" stroke="#c0392b" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+      <circle cx="49" cy="54" r="3" fill="#f7a6a6" opacity=".6"/><circle cx="71" cy="54" r="3" fill="#f7a6a6" opacity=".6"/>
+      <ellipse cx="60" cy="31" rx="30" ry="6" fill="${c('chapeau')}" stroke="rgba(0,0,0,.2)"/>
+      <path d="M44 31 Q46 10 60 10 Q74 10 76 31 Z" fill="${c('chapeau')}" stroke="rgba(0,0,0,.2)"/>
+      <rect x="44" y="25" width="32" height="5" fill="rgba(0,0,0,.15)"/>
+      <rect x="55" y="66" width="10" height="8" fill="#f6c9a5"/>
+      <path d="M44 74 L76 74 L94 150 L26 150 Z" fill="${c('robe')}" stroke="rgba(0,0,0,.2)"/>
+      <path d="M44 76 L30 112 M76 76 L90 112" stroke="#f6c9a5" stroke-width="7" stroke-linecap="round"/>
+      <rect x="47" y="150" width="7" height="30" fill="#f6c9a5"/><rect x="66" y="150" width="7" height="30" fill="#f6c9a5"/>
+      <path d="M40 180 h16 v8 h-20 q0-8 4-8z" fill="${c('chaussures')}" stroke="rgba(0,0,0,.25)"/>
+      <path d="M64 180 h16 q4 0 4 8 h-20z" fill="${c('chaussures')}" stroke="rgba(0,0,0,.25)"/></svg>`;
+  }
+  function arDefile() {
+    if (AR.left <= 0) return;
+    const want = {}, got = {}, cols = shuffle(COLOURS).slice(0, 3);
+    CLOTHES.forEach((it, i) => { want[it.id] = cols[i]; });
+    let cur = 0, wrong = 0; const t0 = Date.now();
+    const sentence = it => `${it.fr} ${it.pl ? 'sont' : 'est'} ${colWord(want[it.id], it)}.`;
+    const lines = CLOTHES.map(it => h('div', { class: 'cline' }, h('span', null, sentence(it)), h('button', { class: 'mini-say', onclick: () => speak(sentence(it)) }, '🔊')));
+    const dl = h('div', { class: 'doll', html: doll(got) });
+    const sw = h('div', { class: 'swatches' }, shuffle(COLOURS).map(c => h('button', { style: `background:${c.hex}`, 'aria-label': 'couleur', onclick: e => {
+      if (cur >= CLOTHES.length) return;
+      const it = CLOTHES[cur];
+      got[it.id] = c.hex; dl.innerHTML = doll(got);
+      if (c === want[it.id]) { tone([[700 + cur * 80, .1]]); lines[cur].classList.add('ok'); }
+      else { wrong++; lines[cur].classList.add('no'); buzz(); }
+      cur++; lines.forEach((l, i) => l.classList.toggle('cur', i === cur));
+      if (cur < CLOTHES.length) speak(sentence(CLOTHES[cur]));
+      else runway();
+    } })));
+    lines[0].classList.add('cur');
+    arShell(h('div', { class: 'q' }, '👗 Habille la star !'), h('div', { class: 'defile' }, dl, h('div', { class: 'clines' }, lines)), sw);
+    speak(sentence(CLOTHES[0]));
+    function runway() {
+      const right = 3 - wrong, fast = (Date.now() - t0) < 12000;
+      const stars = Math.max(1, Math.min(5, right + (right === 3 ? 1 : 0) + (right === 3 && fast ? 1 : 0)));
+      const pts = right === 3 ? arGain(60 * stars, true) : (right ? (AR.rs += 40 * stars, AR.combo = 0, 40 * stars) : arGain(0, false));
+      dl.classList.add('walk');
+      const judges = h('div', { class: 'judges' }, ['🐱', '🦉', '🐶'].map((j, i) => h('div', { class: 'judge' }, h('span', null, j),
+        h('b', { style: `animation-delay:${.3 + i * .35}s` }, '⭐'.repeat(Math.max(1, Math.min(5, stars + (i === 1 ? 0 : (Math.random() < .5 ? 0 : (stars < 5 ? 1 : -1))))))))));
+      sw.replaceWith(h('div', null, judges, h('div', { class: 'feedback ' + (right === 3 ? 'ok' : 'no') }, right === 3 ? `Magnifique ! +${pts}` : `${right} / 3 · +${pts}`)));
+      if (right === 3) { wow(stars >= 5 ? 'WOW !' : 'SUPER !'); confetti(120); speak(stars >= 5 ? 'Magnifique ! Bravo !' : 'Très joli !'); }
+      AR.to = setTimeout(arDefile, 2600);
+    }
+  }
+  // Round 3: spell the word, fast
+  function arMystere() {
+    if (AR.left <= 0) return;
+    const w = pickWeighted(CURR.filter(x => x.fr.length <= 9), 1)[0], chars = [...w.fr];
+    const isL = c => /\p{L}/u.test(c);
+    const tiles = shuffle(chars.filter(isL).concat(shuffle([...'aeiourstnl'].filter(c => !chars.includes(c))).slice(0, 2)));
+    let pos = 0, miss = 0;
+    const slots = chars.map(c => h('div', { class: 'slot' + (isL(c) ? '' : ' fixed') }, isL(c) ? '' : c));
+    const adv = () => { while (pos < chars.length && !isL(chars[pos])) pos++; slots.forEach((s, i) => s.classList.toggle('cur', i === pos)); };
+    const te = tiles.map(c => h('button', { class: 'ltile', onclick: e => {
+      const el = e.currentTarget;
+      if (c === chars[pos]) {
+        slots[pos].textContent = c; el.classList.add('used'); pos++; tone([[660 + pos * 40, .06]]); adv();
+        if (pos >= chars.length) { const pts = arGain(miss ? 100 : 150, miss <= 1, w); floatPts(app.querySelector('.slots'), '+' + pts); speak(label(w)); AR.to = setTimeout(arMystere, 700); }
+      } else { miss++; el.classList.remove('no'); void el.offsetWidth; el.classList.add('no'); buzz(); AR.combo = 0; }
+    } }, c));
+    arShell(h('div', { class: 'q' }, '🔤 Mot mystère'), picEl(w, 'bigpic'), h('div', { class: 'audio' }, sayBtn(label(w))),
+      h('div', { class: 'slots' }, w.kind === 'noun' ? h('span', { class: 'art' }, w.art) : null, slots), h('div', { class: 'tiles' }, te));
+    adv(); speak(label(w));
+  }
+  function arenaRoundEnd() {
+    clearTimeout(AR.to); window.speechSynthesis && speechSynthesis.cancel();
+    const myRound = AR.rs; AR.me.score += myRound;
+    const ref = Math.max(250, myRound);
+    AR.bots.forEach(b => { b.last = Math.round((ref * (0.45 + Math.random() * 0.75) * b.skill) / 10) * 10; b.score += b.last; });
+    AR.round++;
+    const all = [AR.me, ...AR.bots].sort((a, b) => b.score - a.score);
+    const place = all.indexOf(AR.me) + 1;
+    fanfare(); if (place <= 3) confetti(150);
+    const final = AR.round >= 3;
+    render(h('div', { class: 'stage' },
+      h('h2', null, final ? '🏁 Classement final' : `Classement · manche ${AR.round} / 3`),
+      h('div', { class: 'q' }, `Tu as gagné ⭐ ${myRound} points`),
+      h('div', { class: 'board' }, all.map((p, i) => h('div', { class: 'brow' + (p.me ? ' me' : ''), style: `animation-delay:${i * .12}s` },
+        h('span', { class: 'pos' }, ['🥇', '🥈', '🥉'][i] || String(i + 1)), h('span', { class: 'av' }, p.av), h('b', null, p.name), h('span', { class: 'pts' }, p.score)))),
+      final ? null : h('button', { class: 'btn or', onclick: arenaIntro }, 'Manche suivante ➡️'),
+      final ? h('button', { class: 'btn or', onclick: () => arenaFinal(place) }, 'Résultats 🏆') : null));
+    speak(place === 1 ? 'Tu es premier ! Bravo !' : place <= 3 ? `Tu es ${['', 'premier', 'deuxième', 'troisième'][place]} !` : 'Continue !');
+  }
+  function arenaFinal(place) {
+    const A = arenaState(), before = rankOf(A.xp);
+    const gain = Math.round(AR.me.score / 10) + [0, 120, 80, 50, 25, 15, 10][place];
+    A.xp += gain; A.games++; if (place === 1) A.wins++; if (place <= 3) A.podiums++; A.best = Math.max(A.best, AR.me.score);
+    let st = null; if (place === 1) st = newSticker();
+    save();
+    const up = rankOf(A.xp) > before;
+    confetti(250); setTimeout(() => confetti(200), 700);
+    if (up) { wow('RANG SUPÉRIEUR !'); speak('Nouveau rang ! ' + RANKS[rankOf(A.xp)][1].split(' ')[1]); }
+    else wow(place === 1 ? 'VICTOIRE !' : place <= 3 ? 'PODIUM !' : 'BRAVO !');
+    render(h('div', { class: 'stage end' },
+      h('div', { class: 'medal' }, ['🏆', '🥈', '🥉'][place - 1] || '🌟'), h('h2', null, place === 1 ? 'Victoire !' : place <= 3 ? `${place}e place !` : `${place}e place`),
+      h('div', { class: 'q' }, `⭐ ${AR.me.score} points · +${gain} XP`),
+      up ? h('div', { class: 'rankup' }, 'Nouveau rang : ' + RANKS[rankOf(A.xp)][1]) : h('div', { class: 'sub' }, RANKS[rankOf(A.xp)][1]),
+      st ? h('div', null, h('div', { class: 'q' }, 'Autocollant de champion !'), h('div', { class: 'newsticker' }, st)) : null,
+      h('div', { class: 'row' }, h('button', { class: 'btn or', onclick: arenaStart }, '🔁 Rejouer'), h('button', { class: 'btn', onclick: arenaLobby }, "🏟️ L'Arène"), h('button', { class: 'btn', onclick: home }, '🏠'))));
+    AR = null;
   }
 
   // ───────── start ─────────
