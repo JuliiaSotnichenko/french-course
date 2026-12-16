@@ -399,3 +399,59 @@ h1, h2, h3 { margin: 0; line-height: 1.1; }
   .step { padding: 20px 22px; } .step .e { font-size: 52px; } .step .t b { font-size: 27px; }
   .q { font-size: 30px; }
 }
+/* learn card: fits the iPad screen without scrolling */
+.stage.learn .lcol { display: flex; flex-direction: column; gap: 14px; align-items: center; }
+.stage.learn .audio { flex-wrap: wrap; justify-content: center; align-items: center; }
+.stage.learn .audio .audio { gap: 10px; }
+.stage.learn .row { margin-top: 4px; justify-content: center; }
+.stage.learn .heard:empty { display: none; }
+@media (orientation: landscape) {
+  .stage.learn { flex-direction: row; gap: 4vw; min-height: calc(100dvh - 140px); padding: 18px 28px; }
+  .stage.learn > .bigpic { width: min(38vw, 58dvh, 420px); height: min(38vw, 58dvh, 420px); font-size: min(28vw, 42dvh, 300px); flex: none; }
+  .stage.learn .lcol { flex: 1; max-width: 520px; }
+}
+@media (orientation: portrait) { .stage.learn { min-height: calc(100dvh - 140px); } }
+
+/* ── fit to the iPad screen (v9) ── */
+#app { padding: 10px 22px calc(14px + env(safe-area-inset-bottom)); min-height: 100dvh; display: flex; flex-direction: column; }
+#app > .stage { flex: 1 1 auto; min-height: 0; }
+#app > .stage.learn { min-height: 0; }
+@media (orientation: landscape) and (max-height: 900px) {
+  .top { margin-bottom: 10px; } .top .back { width: 48px; height: 48px; font-size: 22px; } .top h1 { font-size: 26px; }
+  .gtop { margin-bottom: 8px; } .gtop .back { width: 46px; height: 46px; font-size: 20px; }
+  .stage { padding: 12px 18px; gap: 10px; border-radius: 28px; }
+  .bigpic { width: min(40vw, 25dvh, 230px); height: min(40vw, 25dvh, 230px); font-size: min(30vw, 18dvh, 170px); }
+  .stage.learn > .bigpic { width: min(38vw, 56dvh, 420px); height: min(38vw, 56dvh, 420px); font-size: min(28vw, 40dvh, 300px); }
+  .audio .say { width: 66px; height: 66px; font-size: 30px; }
+  .mic { width: 84px; height: 84px; font-size: 42px; }
+  .q { font-size: 22px; }
+  .word { font-size: 46px; }
+  .choice .pic { height: min(150px, 19dvh); font-size: min(110px, 14dvh); }
+  .ltile { width: 66px; height: 66px; font-size: 34px; }
+  .slot { height: 58px; font-size: 40px; }
+  /* home */
+  .hello { margin: 0 0 10px; } .hello .logo { font-size: 44px; } .hello h1 { font-size: 30px; } .hello .gear { width: 50px; height: 50px; font-size: 24px; }
+  .daily { padding: 14px 20px; border-radius: 26px; } .ring { width: 74px; height: 74px; } .ring span { width: 56px; height: 56px; font-size: 28px; }
+  .top2 .daily .big { font-size: 26px; } .daily .sub { font-size: 16px; }
+  .week { padding: 10px 12px; border-radius: 24px; } .wk-h { font-size: 18px; margin-bottom: 6px; } .wd { padding: 4px 2px; border-radius: 14px; } .wd b { font-size: 17px; } .wd span { font-size: 18px; min-height: 20px; } .wd small { font-size: 12px; }
+  .sec { font-size: 21px; margin: 14px 4px 8px; }
+  .g4 { min-height: 0; padding: 12px 10px; gap: 2px; border-radius: 24px; } .g4 .e { font-size: 44px; } .g4 b { font-size: 21px; } .g4 .gs { font-size: 13px; }
+  .grid { gap: 12px; } .tile { min-height: 0; padding: 10px 14px; border-radius: 22px; } .tile .ic { width: 58px; height: 58px; border-radius: 18px; } .tile .ic svg { width: 50px; height: 50px; } .tile h3 { font-size: 20px; } .tile .bar { margin-top: 6px; height: 10px; }
+  .row.three { margin-top: 12px; } .row.three .btn { padding: 11px 10px; font-size: 18px; }
+  /* studio */
+  .studio-home .doll-big { width: auto; height: calc(100dvh - 150px); }
+  .stleft .doll-big { width: auto; max-width: none; height: calc(100dvh - 330px); min-height: 220px; }
+  .brief .bn, .brief .bc { font-size: 15px; } .brief .bt { font-size: 21px; }
+  .fitem { width: 104px; } .fitem .th { height: 70px; }
+}
+@media (orientation: portrait) {
+  .stleft .doll-big { height: min(42dvh, 460px); width: auto; }
+}
+@media (orientation: landscape) and (max-height: 900px) {
+  .g4 { min-height: 19dvh; } .g4 .e { font-size: min(56px, 7dvh); }
+  .tile { min-height: 12.5dvh; }
+  .stage.learn .word { font-size: 64px; }
+  .stage.learn .audio .say { width: 78px; height: 78px; font-size: 34px; }
+  .stage.learn .frame .ex { font-size: 21px; }
+}
+@media (orientation: portrait) { .g4 { min-height: 150px; } }

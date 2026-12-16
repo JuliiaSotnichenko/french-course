@@ -408,17 +408,17 @@
       const w = words[i];
       const lines = [h('div', { class: 'word' }, label(w), w.kind === 'noun' ? h('small', null, indef(w)) : w.kind === 'color' && w.fem !== w.fr ? h('small', null, 'une trousse ' + w.fem) : null)];
       render(topBar(title, back, h('div', { class: 'pill' }, `${i + 1} / ${words.length}`)),
-        h('div', { class: 'stage' },
+        h('div', { class: 'stage learn' },
           h('button', { class: 'pic bigpic', onclick: () => speak(label(w)), html: picHtml(w) }),
+          h('div', { class: 'lcol' },
           ...lines, hintEl(w),
           w.ex ? h('div', { class: 'frame' }, h('div', { class: 't' }, h('div', { class: 'ex' }, w.ex)), sayBtn(w.ex)) : null,
-          h('div', { class: 'audio' }, sayBtn(label(w)), sayBtn(label(w), true)),
-          repeatMic(w),
+          h('div', { class: 'audio' }, sayBtn(label(w)), sayBtn(label(w), true), repeatMic(w)),
           h('div', { class: 'row' },
             h('button', { class: 'btn', disabled: i === 0 ? '' : null, onclick: () => { i--; show(); } }, '⬅️'),
             i < words.length - 1 ? h('button', { class: 'btn or', onclick: () => { i++; show(); } }, 'Suivant ➡️')
               : onDone ? h('button', { class: 'btn gr', onclick: onDone }, "C'est fait ! ✔️")
-                : h('button', { class: 'btn gr', onclick: () => startGame('listen', t) }, 'On joue ! 🎮'))));
+                : h('button', { class: 'btn gr', onclick: () => startGame('listen', t) }, 'On joue ! 🎮')))));
       speak(w.kind === 'noun' ? def(w) + ', ' + indef(w) : label(w));
     };
     show();
