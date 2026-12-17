@@ -1,4 +1,4 @@
-// Mots magiques — words from the class vocabulary sheets (Cycle 3.1, Livre 1 « À l'école »).
+// Mots magiques — words from the class vocabulary sheets (Cycle 3.1, Livre 1 « À l'école », Livre 2 « C'est la fête »).
 // Each word: id, fr, g (m/f for nouns), art (le/la/l'), de, uk, pic ('svg:name' | emoji | 'color' | 'prep'), ex (example sentence).
 // To add a new topic later, copy one block below.
 window.KIDS = {
@@ -73,7 +73,71 @@ window.KIDS = {
         { id: 'fermer', fr: 'fermer', de: 'schließen', uk: 'закривати', pic: '🚪', ex: 'Je ferme la porte.' },
         { id: 'ranger', fr: 'ranger', de: 'räumen / aufräumen', uk: 'прибирати', pic: '🧺', ex: 'Je range mon cartable.' },
         { id: 'dessiner', fr: 'dessiner', de: 'malen', uk: 'малювати', pic: '🖍️', ex: 'Je dessine avec un feutre.' },
-        { id: 'regarder', fr: 'regarder', de: 'schauen', uk: 'дивитися', pic: '👀', ex: 'Je regarde le livre.' }
+        { id: 'regarder', fr: 'regarder', de: 'schauen', uk: 'дивитися', pic: '👀', ex: 'Je regarde le livre.' },
+        { id: 'aimer', fr: 'aimer', de: 'lieben', uk: 'любити', pic: '❤️', ex: "J'aime ma famille." },
+        { id: 'manger', fr: 'manger', de: 'essen', uk: 'їсти', pic: '🍽️', ex: 'Je mange une pomme.' },
+        { id: 'prendre', fr: 'prendre', de: 'nehmen', uk: 'брати', pic: '✋', ex: 'Je prends mon cahier.' },
+        { id: 'mettre', fr: 'mettre', de: 'legen / setzen / stellen', uk: 'класти, ставити', pic: '📥', ex: 'Je mets la gomme dans la trousse.' },
+        { id: 'avoir', fr: 'avoir', de: 'haben', uk: 'мати', pic: '🎒', ex: "J'ai une sœur." }
+      ]
+    },
+    {
+      id: 'famille', fr: 'La famille', de: 'Die Familie', uk: "Сім'я", icon: '👨‍👩‍👧', kind: 'noun',
+      words: [
+        { id: 'mere', fr: 'mère', g: 'f', art: 'la', de: 'die Mutter', uk: 'мама', pic: '👩', ex: 'La mère, c’est la maman.' },
+        { id: 'pere', fr: 'père', g: 'm', art: 'le', de: 'der Vater', uk: 'тато', pic: '👨', ex: 'Le père, c’est le papa.' },
+        { id: 'grandmere', fr: 'grand-mère', g: 'f', art: 'la', de: 'die Großmutter / die Oma', uk: 'бабуся', pic: '👵', ex: 'La grand-mère, c’est la mamie.' },
+        { id: 'grandpere', fr: 'grand-père', g: 'm', art: 'le', de: 'der Großvater / der Opa', uk: 'дідусь', pic: '👴', ex: 'Le grand-père, c’est le papy.' },
+        { id: 'frere', fr: 'frère', g: 'm', art: 'le', de: 'der Bruder', uk: 'брат', pic: '🙋‍♂️', ex: "J'ai un frère." },
+        { id: 'soeur', fr: 'sœur', g: 'f', art: 'la', de: 'die Schwester', uk: 'сестра', pic: '🙋‍♀️', ex: "J'ai une sœur." }
+      ]
+    },
+    {
+      id: 'nombres', fr: 'Les nombres', de: 'Die Zahlen', uk: 'Числа', icon: '🔢', kind: 'number',
+      words: [
+        { id: 'n1', fr: 'un', n: 1, de: 'eins', uk: 'один' },
+        { id: 'n2', fr: 'deux', n: 2, de: 'zwei', uk: 'два' },
+        { id: 'n3', fr: 'trois', n: 3, de: 'drei', uk: 'три' },
+        { id: 'n4', fr: 'quatre', n: 4, de: 'vier', uk: 'чотири' },
+        { id: 'n5', fr: 'cinq', n: 5, de: 'fünf', uk: "п'ять" },
+        { id: 'n6', fr: 'six', n: 6, de: 'sechs', uk: 'шість' },
+        { id: 'n7', fr: 'sept', n: 7, de: 'sieben', uk: 'сім' },
+        { id: 'n8', fr: 'huit', n: 8, de: 'acht', uk: 'вісім' },
+        { id: 'n9', fr: 'neuf', n: 9, de: 'neun', uk: "дев'ять" },
+        { id: 'n10', fr: 'dix', n: 10, de: 'zehn', uk: 'десять' },
+        { id: 'n11', fr: 'onze', n: 11, de: 'elf', uk: 'одинадцять' },
+        { id: 'n12', fr: 'douze', n: 12, de: 'zwölf', uk: 'дванадцять' }
+      ]
+    },
+    {
+      id: 'aliments', fr: 'Les aliments', de: 'Die Lebensmittel', uk: 'Їжа', icon: '🎂', kind: 'noun',
+      words: [
+        { id: 'gateau', fr: 'gâteau', g: 'm', art: 'le', de: 'der Kuchen', uk: 'торт', pic: '🎂' },
+        { id: 'tarte', fr: 'tarte', g: 'f', art: 'la', de: 'die Torte', uk: 'пиріг', pic: '🥧' },
+        { id: 'pain', fr: 'pain', g: 'm', art: 'le', de: 'das Brot', uk: 'хліб', pic: '🍞' },
+        { id: 'baguette', fr: 'baguette', g: 'f', art: 'la', de: 'das Baguette', uk: 'багет', pic: '🥖' },
+        { id: 'bonbon', fr: 'bonbon', g: 'm', art: 'le', de: 'der Bonbon', uk: 'цукерка', pic: '🍬' },
+        { id: 'saucisse', fr: 'saucisse', g: 'f', art: 'la', de: 'die Wurst', uk: 'сосиска', pic: '🌭' },
+        { id: 'eau', fr: 'eau', g: 'f', art: "l'", de: 'das Wasser', uk: 'вода', pic: '💧' },
+        { id: 'jus', fr: 'jus', g: 'm', art: 'le', de: 'der Saft', uk: 'сік', pic: '🧃' },
+        { id: 'limonade', fr: 'limonade', g: 'f', art: 'la', de: 'die Limonade', uk: 'лимонад', pic: '🥤' },
+        { id: 'legumes', fr: 'légumes', g: 'm', pl: true, art: 'les', de: 'das Gemüse', uk: 'овочі', pic: '🥦' },
+        { id: 'salade', fr: 'salade', g: 'f', art: 'la', de: 'der Salat', uk: 'салат', pic: '🥬' }
+      ]
+    },
+    {
+      id: 'fruits', fr: 'Les fruits et légumes', de: 'Obst und Gemüse', uk: 'Фрукти й овочі', icon: '🍎', kind: 'noun',
+      words: [
+        { id: 'carotte', fr: 'carotte', g: 'f', art: 'la', de: 'die Karotte / die Möhre', uk: 'морква', pic: '🥕' },
+        { id: 'tomate', fr: 'tomate', g: 'f', art: 'la', de: 'die Tomate', uk: 'помідор', pic: '🍅' },
+        { id: 'poivron', fr: 'poivron', g: 'm', art: 'le', de: 'die Paprika', uk: 'перець', pic: '🫑' },
+        { id: 'fruitsw', fr: 'fruits', g: 'm', pl: true, art: 'les', de: 'das Obst', uk: 'фрукти', pic: '🍇' },
+        { id: 'pomme', fr: 'pomme', g: 'f', art: 'la', de: 'der Apfel', uk: 'яблуко', pic: '🍎' },
+        { id: 'citron', fr: 'citron', g: 'm', art: 'le', de: 'die Zitrone', uk: 'лимон', pic: '🍋' },
+        { id: 'fraise', fr: 'fraise', g: 'f', art: 'la', de: 'die Erdbeere', uk: 'полуниця', pic: '🍓' },
+        { id: 'orangef', fr: 'orange', g: 'f', art: "l'", de: 'die Orange', uk: 'апельсин', pic: '🍊' },
+        { id: 'melon', fr: 'melon', g: 'm', art: 'le', de: 'die Melone', uk: 'диня', pic: '🍈' },
+        { id: 'poire', fr: 'poire', g: 'f', art: 'la', de: 'die Birne', uk: 'груша', pic: '🍐' }
       ]
     },
     {
