@@ -3,7 +3,7 @@
   const TOPICS = window.KIDS.topics, P = window.PICS;
   const ALL = []; const BYID = {};
   TOPICS.forEach(t => t.words.forEach(w => { w.topic = t.id; w.kind = t.kind; ALL.push(w); BYID[w.id] = w; }));
-  const NOUNS = ALL.filter(w => w.kind === 'noun');
+  const NOUNS = ALL.filter(w => w.kind === 'noun' && !w.pl);   // un/une words (plural ones skip the article game)
   const COLOURS = TOPICS.find(t => t.id === 'couleurs').words;
   const PREPS = TOPICS.find(t => t.id === 'prepositions').words;
 
@@ -136,7 +136,7 @@
     }
     return out;
   }
-  const indef = w => (w.g === 'f' ? 'une ' : 'un ') + w.fr;
+  const indef = w => (w.pl ? 'des ' : w.g === 'f' ? 'une ' : 'un ') + w.fr;
   const def = w => w.art === "l'" ? "l'" + w.fr : w.art + ' ' + w.fr;
   const Def = w => { const s = def(w); return s[0].toUpperCase() + s.slice(1); };
   const label = w => w.kind === 'noun' ? def(w) : w.fr;
@@ -161,13 +161,16 @@
     color: ['learn', 'listen', 'read', 'letters', 'type', 'trace', 'speak'],
     prep: ['learn', 'listen', 'read', 'letters', 'type', 'trace', 'speak'],
     verb: ['learn', 'listen', 'read', 'letters', 'type', 'trace', 'speak'],
+    number: ['learn', 'listen', 'read', 'letters', 'type', 'trace', 'speak'],
     frame: ['learn', 'gap', 'order', 'tell']
   };
 
+  const NUMCOL = ['#e0a800', '#2f9e44', '#e8262b', '#7cb518', '#1f46d6', '#7b4fd6', '#c0392b', '#8a5a3c', '#e8262b', '#ff8a1f', '#1f46d6', '#2f9e44'];
   function picHtml(w, colour) {
     if (!w) return '';
     if (w.kind === 'color') return P.blob(w.hex);
     if (w.kind === 'prep') return P.prep(w.id);
+    if (w.kind === 'number') return `<span class="num" style="color:${NUMCOL[(w.n - 1) % NUMCOL.length]}">${w.n}</span>`;
     const p = w.pic || w.icon || '';
     if (p.startsWith('svg:')) return P.svg(p.slice(4), colour);
     return `<span>${p}</span>`;
@@ -308,7 +311,7 @@
         k === 'studio' && newCount() ? h('span', { class: 'gbadge' }, '🎁 ' + newCount()) : null,
         h('span', { class: 'e' }, e), h('b', null, t), sub ? h('span', { class: 'gs' }, sub) : null))),
       h('h2', { class: 'sec' }, '📚 Mes mots'),
-      h('div', { class: 'grid' }, TOPICS.map(t => h('button', { class: 'tile', onclick: () => topic(t.id) },
+      h('div', { class: 'grid' + (TOPICS.length > 6 ? ' topics10' : '') }, TOPICS.map(t => h('button', { class: 'tile', onclick: () => topic(t.id) },
         h('div', { class: 'ic', html: picHtml({ pic: t.icon, kind: 'x' }) }),
         h('div', { style: 'flex:1' }, h('h3', null, t.fr), hintOf(t) ? h('div', { class: 'sub' }, hintOf(t)) : null,
           h('div', { class: 'bar' }, h('i', { style: `width:${Math.round(100 * topicProgress(t))}%` })))))),
@@ -510,7 +513,7 @@
   function makeRound(type, t) {
     if (type === 'gap' || type === 'order' || type === 'tell') return { type, s: makeSentence(type) };
     let pool = poolFor(t);
-    if (type === 'article') pool = pool.filter(w => w.kind === 'noun');
+    if (type === 'article') pool = pool.filter(w => w.kind === 'noun' && !w.pl);
     const w = pickWeighted(pool, 1)[0];
     return { type, w };
   }
@@ -672,14 +675,14 @@
   }
 
   // Dictation with the keyboard
-  const plain = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '');
+  const plain = s => s.replace(/œ/g, 'oe').replace(/æ/g, 'ae').normalize('NFD').replace(/[̀-ͯ]/g, '');
   function rType(r) {
     const w = r.w, fb = h('div', { class: 'feedback' });
     const inp = h('input', { class: 'typein', type: 'text', autocomplete: 'off', autocorrect: 'off', autocapitalize: 'off', spellcheck: 'false', lang: 'fr', enterkeyhint: 'done' });
     const check = () => {
       if (r.done) return;
       let v = inp.value.trim().toLowerCase().replace(/’/g, "'").replace(/\s+/g, ' ');
-      if (w.kind === 'noun') v = v.replace(/^(le|la|un|une)\s+/, '').replace(/^l'\s*/, '');
+      if (w.kind === 'noun') v = v.replace(/^(le|la|les|un|une|des)\s+/, '').replace(/^l'\s*/, '');
       if (!v) return inp.focus();
       const t = w.fr.toLowerCase(); inp.blur();
       if (v === t) finish(r, true, 2, fb, label(w));
@@ -756,7 +759,8 @@
     });
   }
   const stopListening = () => { if (activeRec) try { activeRec.stop(); } catch (e) { /* */ } };
-  const normW = s => plain(s.toLowerCase()).replace(/[’']/g, ' ').replace(/[^a-z ]/g, ' ').split(/\s+/).filter(Boolean);
+  const NUMW = ['zero', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix', 'onze', 'douze'];
+  const normW = s => plain(s.toLowerCase()).replace(/\b(1[0-2]|[0-9])\b/g, d => ' ' + NUMW[+d] + ' ').replace(/[’']/g, ' ').replace(/[^a-z ]/g, ' ').split(/\s+/).filter(Boolean);
   function lev(a, b) {
     const m = a.length, n = b.length; if (!m) return n; if (!n) return m;
     let prev = Array.from({ length: n + 1 }, (_, j) => j);
@@ -1242,7 +1246,7 @@
       speechSynthesis && speechSynthesis.cancel();
       const w = pickWeighted(CURR, 1)[0];
       const kinds = ['listen', 'read', 'listen'];
-      if (w.kind === 'noun') kinds.push('article');
+      if (w.kind === 'noun' && !w.pl) kinds.push('article');
       if (w.fr.length <= 7 && /^[\p{L}]+$/u.test(w.fr)) kinds.push('spell', 'spell');
       const k = pick(kinds); let tries = 0;
       const close = ok => {
