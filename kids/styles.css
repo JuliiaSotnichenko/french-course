@@ -499,3 +499,9 @@ h1, h2, h3 { margin: 0; line-height: 1.1; }
   .grid.topics10 .tile .ic { width: 56px; height: 56px; }
   .grid.topics10 .tile h3 { font-size: 15px; } .grid.topics10 .tile .sub { font-size: 11px; }
 }
+
+/* mic feedback */
+.mictest { margin: 10px 0 6px; font-weight: 800; font-size: 20px; color: var(--bl); min-height: 28px; }
+.miclog { font-size: 14px; color: var(--mut); font-weight: 700; display: grid; gap: 2px; margin-bottom: 8px; }
+.btn.pulse { animation: pop 1s infinite; background: var(--gr); color: #fff; box-shadow: 0 6px 0 #1d6b2c; }
+.heard { font-weight: 800; color: var(--bl); }
