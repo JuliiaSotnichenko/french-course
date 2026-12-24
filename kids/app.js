@@ -478,6 +478,33 @@
       h('div', { class: 'album' }, STICKERS.map(s => S.stickers.includes(s) ? h('div', null, s) : h('div', { class: 'lock' }, '?'))));
   }
 
+  // Settings: microphone help + a test button that shows exactly what the iPad hears
+  function micSettings() {
+    const uk = S.set.hint === 'uk';
+    if (!SR) return h('div', { class: 'set' }, h('h3', null, '🎤 Micro'), h('p', { class: 'note' }, 'Ce navigateur ne reconnaît pas la voix : l’enfant dit le mot à voix haute et touche « Je l’ai dit ».'));
+    const out = h('div', { class: 'mictest' }, uk ? 'Натисніть і скажіть, наприклад, «bonjour».' : 'Tippen und z. B. „bonjour“ sagen.');
+    const logEl = () => h('div', { class: 'miclog' }, (S.micLog || []).slice().reverse().map(x => h('div', null, `${x.t} · ${x.e === 'ok' ? '👂 « ' + x.h + ' »' : '⚠️ ' + x.e}`)));
+    let logBox = logEl();
+    const btn = h('button', { class: 'btn or', onclick: () => {
+      out.textContent = '⏳ …';
+      listen(t => { out.textContent = '« ' + t + ' »'; return false; }, st => { out.textContent = st === 'speech' ? '👂 …' : '🎤 ' + (uk ? 'Говоріть!' : 'Sprechen!'); })
+        .then(alts => { out.textContent = '✅ ' + (uk ? 'iPad почув: ' : 'Das iPad hat gehört: ') + alts.slice(0, 3).map(a => '« ' + a + ' »').join(' / '); })
+        .catch(e => { out.textContent = '⚠️ ' + e.message + ' · ' + micMsg(e); })
+        .finally(() => { const n = logEl(); logBox.replaceWith(n); logBox = n; });
+    } }, '🎤 ' + (uk ? 'Перевірити мікрофон' : 'Mikrofon testen'));
+    const tips = uk ? [
+      'Якщо пише «🔒 not-allowed / service-not-allowed»: Параметри → Загальні → Клавіатура → увімкнути «Диктування». Також Параметри → Safari → Мікрофон → «Дозволити», і Параметри → Екранний час → Обмеження → Дозволені програми: Siri і Диктування увімкнені.',
+      'Додайте клавіатуру «Французька (Франція)»: Параметри → Загальні → Клавіатура → Клавіатури.',
+      'Якщо пише «no-speech»: iPad нічого не чує. Говорити близько до верхнього краю iPad (там мікрофон), не закривати його чохлом чи пальцями. Кричати не треба, краще чітко і близько.',
+      standalone() ? 'Додаток відкритий з іконки на екрані «Додому». Якщо мікрофон тут не працює, відкрийте цю ж адресу в Safari: там розпізнавання працює найкраще.' : ''
+    ] : [
+      'Bei „🔒 not-allowed / service-not-allowed“: Einstellungen → Allgemein → Tastatur → „Diktierfunktion“ aktivieren. Außerdem Einstellungen → Safari → Mikrofon → „Erlauben“, und bei Bildschirmzeit Siri & Diktat erlauben.',
+      'Tastatur „Französisch (Frankreich)“ hinzufügen: Einstellungen → Allgemein → Tastatur → Tastaturen.',
+      'Bei „no-speech“ hört das iPad nichts: nah an der Oberkante sprechen (dort ist das Mikrofon), Hülle und Finger nicht davor. Nicht schreien, lieber deutlich und nah.',
+      standalone() ? 'Die App läuft vom Home-Bildschirm. Wenn das Mikrofon hier nicht geht, dieselbe Adresse in Safari öffnen: dort klappt die Erkennung am besten.' : ''
+    ];
+    return h('div', { class: 'set' }, h('h3', null, '🎤 Micro'), btn, out, logBox, h('ul', { class: 'note' }, tips.filter(Boolean).map(t => h('li', null, t))));
+  }
   function settings() {
     loadVoices();
     const seg = (key, opts) => h('div', { class: 'seg' }, opts.map(([v, txt]) => h('button', { class: S.set[key] === v ? 'on' : '', onclick: () => { S.set[key] = v; save(); settings(); } }, txt)));
@@ -493,10 +520,7 @@
         h('p', { class: 'note' }, S.set.hint === 'uk'
           ? 'Найкращий жіночий голос: на iPad відкрийте Параметри → Універсальний доступ → Усний контент → Голоси → Французька → «Audrey» і завантажте версію «Premium» (або «Enhanced»). Потім перезапустіть застосунок: він сам вибере цей голос.'
           : 'Die schönste Frauenstimme: am iPad Einstellungen → Bedienungshilfen → Gesprochene Inhalte → Stimmen → Französisch → „Audrey“ und die Version „Premium“ (oder „Erweitert“) laden. Danach die App neu öffnen: sie wählt die Stimme automatisch.')),
-      h('div', { class: 'set' }, h('h3', null, '🎤 Micro'), h('p', { class: 'note' }, SR
-        ? (S.set.hint === 'uk' ? 'Для кращого розпізнавання на iPad: Параметри → Загальні → Клавіатура → увімкнути «Диктування», і там же «Клавіатури» → додати «Французька (Франція)». Говорити близько до iPad, голосно й чітко, у тиші. Натиснути ⏹, коли слово сказане.'
-          : 'Für bessere Erkennung auf dem iPad: Einstellungen → Allgemein → Tastatur → „Diktierfunktion“ aktivieren, und unter „Tastaturen“ → „Französisch (Frankreich)“ hinzufügen. Nah am iPad, laut und deutlich sprechen, ⏹ tippen, wenn das Wort gesagt ist.')
-        : 'Ce navigateur ne reconnaît pas la voix : l’enfant dit le mot à voix haute et touche « Je l’ai dit ».')),
+      micSettings(),
       h('div', { class: 'set' }, h('h3', null, 'Sons'), seg('sfx', [[true, '🔔 Oui'], [false, '🔕 Non']])),
       h('div', { class: 'set' }, h('h3', null, 'Prénom'), nm, h('p', { class: 'note' }, 'Reste seulement sur cet iPad.')),
       h('div', { class: 'set' }, h('h3', null, 'Pour les parents'),
@@ -734,31 +758,65 @@
   // One listening session. onLive(text) gets partial text and may return true to stop early (match found).
   // iPad often never sends a "final" result, so we keep partial text, stop after a short silence, and allow tap-to-stop.
   let activeRec = null;
-  function listen(onLive) {
+  // Speech recognition. iPad notes: it needs Dictation switched on and the mic allowed; it often ends at once
+  // if it starts while the app is still speaking, so we wait for the voice and retry once on a quick empty end.
+  let manualStop = false;
+  function micLog(e, heardTxt) {
+    S.micLog = (S.micLog || []).concat([{ t: new Date().toTimeString().slice(0, 5), e, h: heardTxt || '' }]).slice(-8); save();
+  }
+  function listen(onLive, onState) {
     return new Promise((resolve, reject) => {
       if (!SR) return reject(new Error('unsupported'));
+      const tts = window.speechSynthesis && (speechSynthesis.speaking || speechSynthesis.pending);
       window.speechSynthesis && speechSynthesis.cancel();
-      const rec = new SR(); activeRec = rec;
-      rec.lang = 'fr-FR'; rec.interimResults = true; rec.maxAlternatives = 5; rec.continuous = false;
-      const heard = new Set(); let latest = '', err = null, quiet = null;
-      const stop = () => { try { rec.stop(); } catch (e) { /* */ } };
-      rec.onresult = e => {
-        let txt = '';
-        for (let i = 0; i < e.results.length; i++) {
-          txt += e.results[i][0].transcript + ' ';
-          Array.from(e.results[i]).forEach(a => a.transcript && heard.add(a.transcript));
-        }
-        latest = txt.trim();
-        clearTimeout(quiet); quiet = setTimeout(stop, 1300);   // children say one word: stop soon after they finish
-        if (onLive && onLive(latest, [...heard])) stop();
+      manualStop = false;
+      const heard = new Set(); let latest = '', tries = 0;
+      const attempt = () => {
+        const rec = new SR(); activeRec = rec; tries++;
+        rec.lang = 'fr-FR'; rec.interimResults = true; rec.maxAlternatives = 5; rec.continuous = false;
+        let err = null, quiet = null, cap = null, gotAudio = false; const t0 = Date.now();
+        const stop = () => { try { rec.stop(); } catch (e) { /* */ } };
+        rec.onstart = () => { onState && onState('listening'); };
+        rec.onaudiostart = () => { gotAudio = true; };
+        rec.onspeechstart = () => { gotAudio = true; onState && onState('speech'); };
+        rec.onresult = e => {
+          let txt = '';
+          for (let i = 0; i < e.results.length; i++) {
+            txt += e.results[i][0].transcript + ' ';
+            Array.from(e.results[i]).forEach(a => a.transcript && heard.add(a.transcript));
+          }
+          latest = txt.trim();
+          clearTimeout(quiet); quiet = setTimeout(stop, 1600);   // children say one word: stop soon after they finish
+          if (onLive && onLive(latest, [...heard])) stop();
+        };
+        rec.onerror = e => { err = e.error || 'error'; };
+        rec.onend = () => {
+          activeRec = null; clearTimeout(quiet); clearTimeout(cap);
+          if (latest) heard.add(latest);
+          if (heard.size) { micLog('ok', latest || [...heard][0]); return resolve([...heard]); }
+          const blocked = err === 'not-allowed' || err === 'service-not-allowed';
+          if (!blocked && !manualStop && tries < 2 && (Date.now() - t0 < 1500 || err === 'no-speech' || err === 'audio-capture' || err === 'aborted')) { setTimeout(attempt, 400); return; }
+          const why = err || (gotAudio ? 'no-match' : 'no-speech');
+          micLog(why); reject(new Error(why));
+        };
+        try { rec.start(); } catch (e) { activeRec = null; micLog('start:' + (e.name || e.message)); return reject(new Error('start-failed')); }
+        cap = setTimeout(stop, 9000);
       };
-      rec.onerror = e => { err = e.error || 'error'; };
-      rec.onend = () => { activeRec = null; clearTimeout(quiet); if (latest) heard.add(latest); heard.size ? resolve([...heard]) : reject(new Error(err || 'no-speech')); };
-      try { rec.start(); } catch (e) { activeRec = null; reject(e); }
-      setTimeout(stop, 8000);
+      setTimeout(attempt, tts ? 450 : 80);
     });
   }
-  const stopListening = () => { if (activeRec) try { activeRec.stop(); } catch (e) { /* */ } };
+  const stopListening = () => { manualStop = true; if (activeRec) try { activeRec.stop(); } catch (e) { /* */ } };
+  const standalone = () => window.navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+  // Friendly words for the child + a hint for the parent when the iPad blocks the mic
+  function micMsg(err) {
+    const e = String(err && err.message || err || '');
+    if (/not-allowed|service-not-allowed|start-failed/.test(e)) return '🔒 Le micro ne marche pas. ' + (S.set.hint === 'uk' ? '(Батькам: дивіться ⚙️ → 🎤 Micro)' : '(Eltern: ⚙️ → 🎤 Micro)');
+    if (/no-speech/.test(e)) return 'Je n’ai rien entendu 🙉 Parle tout près du micro !';
+    if (/no-match/.test(e)) return 'J’ai entendu un bruit, mais pas de mot. Encore une fois, fort et clair 🙂';
+    if (/audio-capture/.test(e)) return 'Le micro est occupé. Attends un peu et réessaie 🎤';
+    if (/network/.test(e)) return 'La voix a besoin d’internet 📶';
+    return 'Touche 🎤, puis parle fort et clair 🙂';
+  }
   const NUMW = ['zero', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix', 'onze', 'douze'];
   const normW = s => plain(s.toLowerCase()).replace(/\b(1[0-2]|[0-9])\b/g, d => ' ' + NUMW[+d] + ' ').replace(/[’']/g, ' ').replace(/[^a-z ]/g, ' ').split(/\s+/).filter(Boolean);
   function lev(a, b) {
@@ -778,6 +836,8 @@
     return x || w;
   }
   // Did the child say this word? Looks at every alternative the recogniser heard.
+  let SOUNDMAP = null;   // sound key -> words, to keep real look-alikes apart (sur / sous)
+  const isRival = (sx, word) => { if (!SOUNDMAP) { SOUNDMAP = {}; ALL.filter(w => w.kind !== 'frame').forEach(w => { const k = sound(normW(w.fr).join('')); (SOUNDMAP[k] = SOUNDMAP[k] || []).push(w.fr); }); } return (SOUNDMAP[sx] || []).some(f => f !== word); };
   function heardWord(word, alts) {
     const t = normW(word).join(''), ts = sound(t);
     return alts.some(a => {
@@ -790,6 +850,8 @@
         const L = Math.max(t.length, x.length);
         if (t.length >= 5 && lev(x, t) / L <= .34) return true;
         if (ts.length >= 4 && lev(sound(x), ts) <= (ts.length >= 6 ? 2 : 1)) return true;
+        const sx = sound(x);   // short words: a child's "bon" for "banc" is fine, unless it is another word we teach
+        if (ts.length <= 3 && sx.length <= 4 && sx[0] === ts[0] && lev(sx, ts) <= 1 && !isRival(sx, word)) return true;
         return false;
       }) || (ws.length <= 3 && ts.length >= 4 && lev(sound(joined), ts) <= Math.floor(ts.length / 4));
     });
@@ -801,19 +863,22 @@
     if (!SR) {
       return [h('p', { class: 'note' }, 'Dis-le à voix haute, puis touche le bouton.'), self, fb];
     }
-    let on = false, tries = 0;
+    let on = false, tries = 0, errs = 0;
+    const nudgeSelf = () => self.classList.add('pulse');
     mic.onclick = () => {
       if (r.done) return;
       if (on) return stopListening();                                   // tap again = stop
-      on = true; mic.classList.add('on'); mic.textContent = '⏹'; heard.textContent = 'Je t’écoute… 👂'; fb.textContent = '';
-      let early = false;
-      listen((t, alts) => { heard.textContent = '« ' + t + ' »'; if (onHeard(alts.concat(t))) { early = true; return true; } return false; })
+      on = true; mic.classList.add('on'); mic.textContent = '⏹'; heard.textContent = '⏳ …'; fb.textContent = ''; fb.className = 'feedback';
+      let early = false, last = '';
+      listen((t, alts) => { last = t; heard.textContent = '« ' + t + ' »'; if (onHeard(alts.concat(t))) { early = true; return true; } return false; },
+        st => { heard.textContent = st === 'speech' ? '👂 …' : '🎤 Parle maintenant !'; })
         .then(alts => {
           on = false; mic.classList.remove('on'); mic.textContent = '🎤'; tries++;
+          heard.textContent = 'J’ai entendu : « ' + (last || alts[0] || '') + ' »';
           if (early || onHeard(alts)) finish(r, true, 2, fb);
           else if (tries >= 3) { finish(r, true, 1, fb); fb.textContent = 'Pas grave, bien essayé ! 👍'; }
-          else { fb.className = 'feedback no'; fb.textContent = 'Presque ! Écoute 🔊 et encore une fois 🎤'; }
-        }).catch(() => { on = false; mic.classList.remove('on'); mic.textContent = '🎤'; heard.textContent = ''; fb.className = 'feedback'; fb.textContent = 'Touche 🎤, puis parle fort et clair 🙂'; });
+          else { fb.className = 'feedback no'; fb.textContent = 'Presque ! Écoute 🔊 et encore une fois 🎤'; if (tries >= 2) nudgeSelf(); }
+        }).catch(e => { on = false; mic.classList.remove('on'); mic.textContent = '🎤'; errs++; heard.textContent = ''; fb.className = 'feedback'; fb.textContent = micMsg(e); if (errs >= 2) nudgeSelf(); });
     };
     return [mic, heard, fb, self];
   }
@@ -822,14 +887,21 @@
     if (!SR) return null;
     const out = h('span', { class: 'heard' });
     const b = h('button', { class: 'say mic-s', 'aria-label': 'Répète' }, '🎤');
-    let on = false;
+    let on = false, tries = 0;
     b.onclick = () => {
       if (on) return stopListening();
-      on = true; b.classList.add('on'); out.textContent = '👂';
-      let ok = false;
-      listen((t, alts) => { out.textContent = t; ok = heardWord(w.fr, alts.concat(t)); return ok; })
-        .then(alts => { ok = ok || heardWord(w.fr, alts); out.textContent = ok ? '✅ ' + pick(PRAISE) : '🔁 Encore !'; if (ok) { ding(); confetti(40); } })
-        .catch(() => { out.textContent = ''; })
+      on = true; b.classList.add('on'); out.textContent = '⏳';
+      let ok = false, last = '';
+      listen((t, alts) => { last = t; out.textContent = '« ' + t + ' »'; ok = heardWord(w.fr, alts.concat(t)); return ok; },
+        st => { out.textContent = st === 'speech' ? '👂 …' : '🎤 Parle !'; })
+        .then(alts => {
+          ok = ok || heardWord(w.fr, alts); tries++;
+          const said = '« ' + (last || alts[0] || '') + ' » ';
+          if (ok) { out.textContent = '✅ ' + pick(PRAISE); ding(); confetti(40); }
+          else if (tries >= 3) { out.textContent = said + '👍 Bien essayé !'; }
+          else out.textContent = said + '🔁 Encore !';
+        })
+        .catch(e => { out.textContent = micMsg(e); })
         .finally(() => { on = false; b.classList.remove('on'); });
     };
     return h('div', { class: 'audio' }, b, out);
